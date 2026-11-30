@@ -670,8 +670,8 @@ for r in refs:
 h1(doc, "附录 A　Git 仓库与运行说明")
 para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （私有仓库，"
           "已按课程要求对教师开放协作权限；仓库名采用 ASCII 以符合 GitHub 命名规则，项目中文名“行知 TravelMind”"
-          "写在仓库简介中）。仓库共 7 次提交，按“模型 → 数据 → 求解 → 智能体 → 界面 → 评测 → 文档”的顺序组织，"
-          "每次提交对应一个可独立验证的模块。")
+          "写在仓库简介中）。提交历史按“模型 → 数据 → 求解 → 智能体 → 界面 → 评测 → 文档”的顺序组织，"
+          "每次提交对应一个可独立验证的模块，便于回溯与复现。")
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")

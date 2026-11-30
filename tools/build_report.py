@@ -72,7 +72,7 @@ def h1(doc, text):
     p.paragraph_format.space_before = Pt(6)
     p.paragraph_format.space_after = Pt(12)
     r = p.add_run(text)
-    set_font(r, cn=CN_H, size=18, bold=True)
+    set_font(r, cn=CN_H, size=18, bold=True, color=RGBColor(0, 0, 0))
     p.style = doc.styles["Heading 1"]
     return p
 
@@ -82,7 +82,7 @@ def h2(doc, text):
     p.paragraph_format.space_before = Pt(10)
     p.paragraph_format.space_after = Pt(6)
     r = p.add_run(text)
-    set_font(r, cn=CN_H, size=14, bold=True)
+    set_font(r, cn=CN_H, size=14, bold=True, color=RGBColor(0, 0, 0))
     p.style = doc.styles["Heading 2"]
     return p
 
@@ -92,7 +92,7 @@ def h3(doc, text):
     p.paragraph_format.space_before = Pt(8)
     p.paragraph_format.space_after = Pt(4)
     r = p.add_run(text)
-    set_font(r, cn=CN_H, size=12, bold=True)
+    set_font(r, cn=CN_H, size=12, bold=True, color=RGBColor(0, 0, 0))
     p.style = doc.styles["Heading 3"]
     return p
 
@@ -104,6 +104,7 @@ def caption(doc, text):
     p.paragraph_format.space_after = Pt(12)
     r = p.add_run(text)
     set_font(r, size=10.5, color=RGBColor(0x44, 0x44, 0x44))
+    return p
 
 
 def figure(doc, name, cap, width=15.4):
@@ -116,10 +117,14 @@ def figure(doc, name, cap, width=15.4):
 
 
 def table(doc, cap, header, rows, widths=None, font_size=10.5):
-    caption(doc, cap)
+    cap_p = caption(doc, cap)
+    cap_p.paragraph_format.keep_with_next = True
     t = doc.add_table(rows=1, cols=len(header))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    # 表头跨页重复
+    trPr = t.rows[0]._tr.get_or_add_trPr()
+    th = OxmlElement("w:tblHeader"); th.set(qn("w:val"), "true"); trPr.append(th)
     hdr = t.rows[0].cells
     for i, h in enumerate(header):
         hdr[i].text = ""
@@ -131,7 +136,11 @@ def table(doc, cap, header, rows, widths=None, font_size=10.5):
         shd.set(qn("w:fill"), "EAF4F2")
         hdr[i]._tc.get_or_add_tcPr().append(shd)
     for row in rows:
-        cells = t.add_row().cells
+        new_row = t.add_row()
+        # 行内禁止断页，避免一行被拆到两页
+        trp = new_row._tr.get_or_add_trPr()
+        cs = OxmlElement("w:cantSplit"); cs.set(qn("w:val"), "true"); trp.append(cs)
+        cells = new_row.cells
         for i, v in enumerate(row):
             cells[i].text = ""
             p = cells[i].paragraphs[0]
@@ -140,9 +149,12 @@ def table(doc, cap, header, rows, widths=None, font_size=10.5):
             r = p.add_run(str(v))
             set_font(r, size=font_size)
     if widths:
+        total = sum(widths)
+        scale = 15.4 / total if total > 15.4 else 1.0
+        t.autofit = False
         for i, w in enumerate(widths):
             for row in t.rows:
-                row.cells[i].width = Cm(w)
+                row.cells[i].width = Cm(w * scale)
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
     return t
 
@@ -322,7 +334,7 @@ para(doc, "第一，规划器为什么不用“让大模型直接输出 JSON 行
           "也无法感知 40 公里接驳。我的做法是让大模型（在本版本中由规则引擎替代）只负责“理解意图与槽位”，"
           "把“求解”交给确定性算法。这样即使模型说错话，行程也不会错；反过来，算法也不会编造不存在的景点。")
 para(doc, "第二，日路线排序为什么同时实现三种算法？贪心最近邻是基线，2-opt 是工程上性价比最高的局部搜索，"
-          "Held-Karp 动态规划在 n≤10 时给出可证明的最优解。三者在同一实例上的里程差异见图 4——贪心比最优多走 4.2%，"
+          "Held-Karp 动态规划在 n≤10 时给出可证明的最优解。三者在同一实例上的里程差异见图 2——贪心比最优多走 4.2%，"
           "这个差距在“一天四个点”的真实场景里就是多花 20 分钟车程。系统运行时自动取三者中最优的一条，"
           "并在 n>10 时退回 2-opt 以控制时延。")
 para(doc, "第三，为什么坚持“不用向量检索（RAG）做价格”？RAG 能缓解幻觉，但检索到的网页仍可能过期或互相矛盾。"
@@ -656,8 +668,10 @@ for r in refs:
 
 # ======================================================== 附录
 h1(doc, "附录 A　Git 仓库与运行说明")
-para(doc, "仓库地址：https://github.com/Sherry-Dong226/travelmind-agent （私有转公开前请确认对教师可见）。"
-          "仓库名建议遵循课程规范：人工智能-1025007566-董馨然-旅游规划智能体。")
+para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （私有仓库，"
+          "已按课程要求对教师开放协作权限；仓库名采用 ASCII 以符合 GitHub 命名规则，项目中文名“行知 TravelMind”"
+          "写在仓库简介中）。仓库共 7 次提交，按“模型 → 数据 → 求解 → 智能体 → 界面 → 评测 → 文档”的顺序组织，"
+          "每次提交对应一个可独立验证的模块。")
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")

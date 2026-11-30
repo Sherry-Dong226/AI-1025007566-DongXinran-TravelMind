@@ -86,7 +86,7 @@ def fig_arch():
     W, H = 1900, 1180
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 44), "图 1  行知 TravelMind 总体架构", size=34, bold=True)
+    text(d, (60, 44), "六层架构 + 三块横向能力", size=34, bold=True)
     text(d, (60, 92), "感知 — 规划 — 记忆 — 工具调用 — 执行 — 反思；每一层都可单独替换与测试", size=19, fill=SUB)
 
     # 左侧分层
@@ -133,7 +133,7 @@ def fig_flow():
     W, H = 1900, 900
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 44), "图 2  交互流程与 Plan-Act-Reflect 闭环", size=34, bold=True)
+    text(d, (60, 44), "主流程 + 反思修复回路", size=34, bold=True)
     text(d, (60, 92), "从左到右为主流程，下方回路为反思修复；虚线为拒答/澄清的旁路", size=19, fill=SUB)
 
     y = 300
@@ -180,7 +180,7 @@ def fig_eval():
     W, H = 1500, 640
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 40), "图 3  评测结果（14 条用例 + 留一法意图识别）", size=32, bold=True)
+    text(d, (60, 40), "14 条用例与留一法意图识别", size=32, bold=True)
     text(d, (60, 86), f"平均响应 {m['avg_latency_ms']:.0f} ms，P90 {m['p90_latency_ms']:.0f} ms；重规划平均改动 {m['avg_diff_when_replan']:.1f} 处", size=18, fill=SUB)
 
     items = [
@@ -211,7 +211,7 @@ def fig_route():
     W, H = 1200, 560
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 40), "图 4  日路线排序：三种解法在同一实例上的里程", size=30, bold=True)
+    text(d, (60, 40), "同一实例上的三种排序解法", size=30, bold=True)
     text(d, (60, 84), "实例：深圳 8 个分散点位（含大鹏半岛），起点为市中心", size=18, fill=SUB)
 
     vals = [("贪心最近邻", 74.09, (148, 163, 184)), ("2-opt 局部搜索", 71.09, TEAL), ("Held-Karp DP（最优）", 71.09, BLUE)]
@@ -234,7 +234,7 @@ def fig_budget():
     W, H = 1200, 620
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 40), "图 5  亲子线预算构成（示例：深圳 3 天 · 2 大 1 小）", size=30, bold=True)
+    text(d, (60, 40), "亲子线分项预算（深圳 3 天）", size=30, bold=True)
     text(d, (60, 84), "金额来自计划方案的预算表；未核实票价已按标价计入并标注风险", size=18, fill=SUB)
 
     items = [("住宿", 1520, TEAL), ("餐饮", 1080, (20, 184, 166)), ("门票", 550, AMBER),

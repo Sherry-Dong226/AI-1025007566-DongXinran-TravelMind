@@ -1,0 +1,21 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 环境与密钥（严禁提交）
+.env
+.env.*
+*.key
+secrets.*
+
+# 本地运行产物
+_edge_prof/
+_edge_shot/
+_edge_pdf/
+.win_shot/
+*.log
+
+# 大文件
+*.zip
+*.exe

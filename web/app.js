@@ -1,0 +1,315 @@
+/* 行知 TravelMind 前端：纯原生 JS，无构建依赖 */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const DAY_COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#9d174d", "#4d7c0f"];
+
+let META = null;
+let STATE = { result: null, tab: "plan", demo: null };
+
+const fmt = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 }));
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function boot() {
+  META = await (await fetch("/api/meta")).json();
+  $("#topmeta").innerHTML = [
+    `<span class="pill"><b>${META.cities.length}</b> 座城市</span>`,
+    `<span class="pill"><b>${META.stats.pois}</b> 个 POI</span>`,
+    `<span class="pill"><b>${META.tools.length}</b> 个工具</span>`,
+    `<span class="pill">来源档案 <b>${META.provenance.total_fields}</b> 条 / 已核验 <b>${META.provenance.verified_fields}</b></span>`,
+  ].join("");
+  $("#footstat").textContent = `数据层：${META.stats.pois} 个 POI / ${META.cities.length} 城 · 规则 ${META.rules.length} 条 · 工具 ${META.tools.length} 个`;
+
+  const chips = [
+    "深圳3天亲子游，预算8000，必去世界之窗",
+    "深圳3天摄影线，拍日落和夜景，预算4500",
+    "杭州3天，带爸妈，节奏慢，预算9000",
+    "北京3天，看历史古迹和博物馆，预算7000",
+    "成都2天，吃美食看熊猫，预算3500",
+  ];
+  $("#chips").innerHTML = chips.map((c) => `<button class="chip">${esc(c)}</button>`).join("");
+  $$(".chip").forEach((b) => b.onclick = () => { $("#q").value = b.textContent; run(b.textContent); });
+
+  const demo = new URLSearchParams(location.search).get("demo");
+  if (demo) {
+    runDemo(demo);
+  } else {
+    renderEmpty();
+  }
+}
+
+async function run(text) {
+  const q = text || $("#q").value.trim();
+  if (!q) return;
+  setBusy(true);
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: q }),
+    });
+    const data = await r.json();
+    apply(data);
+  } finally { setBusy(false); }
+}
+
+async function runDemo(name) {
+  setBusy(true);
+  try {
+    const data = await (await fetch(`/api/demo?name=${encodeURIComponent(name)}`)).json();
+    apply(data);
+  } finally { setBusy(false); }
+}
+
+function setBusy(b) {
+  $("#btn-run").disabled = b;
+  $("#btn-run").textContent = b ? "求解中…" : "生成行程";
+}
+
+function apply(data) {
+  STATE.result = data;
+  renderReply(data);
+  if (data.diff) STATE.tab = "diff";
+  else STATE.tab = "plan";
+  const qtab = new URLSearchParams(location.search).get("tab");
+  if (qtab) STATE.tab = qtab;
+  $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === STATE.tab));
+  renderView();
+}
+
+function renderReply(d) {
+  const lines = String(d.reply || "").split("\n").filter(Boolean);
+  const cls = (i) => (d.blocked ? "bad" : (i === lines.length - 1 && (d.issues || []).some((x) => x.severity === "error") ? "warn" : ""));
+  $("#reply").innerHTML = `<div class="reply-line ${d.blocked ? "bad" : ""}"><div class="dot"></div><span style="font-weight:700">智能体</span></div>` +
+    lines.map((l, i) => `<div class="reply-line ${cls(i)}"><div class="dot"></div><span>${esc(l)}</span></div>`).join("");
+}
+
+function renderEmpty() {
+  $("#view").innerHTML = `<div style="color:#6b807c;padding:30px 6px">尚未生成行程。输入需求并点击「生成行程」，或点击左侧示例按钮。</div>`;
+}
+
+function renderView() {
+  const d = STATE.result;
+  if (!d || !d.plan) { renderEmpty(); return; }
+  const fn = { plan: renderPlan, budget: renderBudget, prov: renderProv, diff: renderDiff, trace: renderTrace }[STATE.tab];
+  $("#view").innerHTML = fn(d);
+  if (STATE.tab === "plan") drawMap(d);
+}
+
+/* ------------------------------- 行程单 ------------------------------- */
+function renderPlan(d) {
+  const p = d.plan, req = p.request;
+  const city = (META.cities.find((c) => c.code === req.city) || {}).name || req.city;
+  const prov = p.provenance_report || {};
+  const kpis = [
+    ["总花费 / 预算", `¥${fmt(p.total_cost)}<small>/ ${fmt(req.budget)}</small>`],
+    ["景点数", `${p.poi_count}<small>个</small>`],
+    ["在途时长", `${(p.metrics.active_minutes / 60).toFixed(1)}<small>小时</small>`],
+    ["接驳时长", `${(p.metrics.travel_minutes / 60).toFixed(1)}<small>小时</small>`],
+    ["来源覆盖", `${((prov.coverage || 0) * 100).toFixed(0)}<small>% 已核验</small>`],
+  ];
+  return `
+  <div class="kpis">${kpis.map(([k, v]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+  <div class="mapwrap"><svg id="map" viewBox="0 0 1000 360"></svg></div>
+  <div class="days">${p.days.map((day, i) => renderDay(day, i)).join("")}</div>`;
+}
+
+function renderDay(day, i) {
+  const acts = day.activities || [];
+  const w = day.weather || {};
+  const cost = acts.reduce((s, a) => s + (a.cost || 0), 0);
+  const rows = acts.map((a) => {
+    const tags = [];
+    if (a.kind === "sight") {
+      if (a.flag) tags.push(`<span class="tag warn">${esc(a.flag)}</span>`);
+      if (a.cost === 0) tags.push(`<span class="tag free">免费</span>`);
+    }
+    return `<div class="act ${a.kind}">
+      <div class="t">${hhmm(a.start)}</div>
+      <div class="rail"><div class="dot"></div></div>
+      <div class="c">
+        <div class="name">${esc(a.title)}${tags.join("")}</div>
+        <div class="meta">
+          <span>${hhmm(a.end)} 结束</span>
+          ${a.travel_min ? `<span>接驳 ≈${a.travel_min}分·${esc(a.travel_mode)}</span>` : ""}
+          ${a.cost ? `<span>¥${fmt(a.cost)}</span>` : ""}
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  return `<div class="day">
+    <div class="day-head">
+      <div><div class="d1">Day ${i + 1} · ${day.weekday}</div><div class="d2">${day.day}</div></div>
+      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""}</div>
+    </div>
+    <div class="day-body">${rows || '<div class="d2">当日无安排</div>'}
+      <div class="meta" style="margin-top:8px;font-size:11.5px;color:#5d6f6b">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h · 接驳 ${day.travel_min} 分</div>
+    </div></div>`;
+}
+
+/* --------------------------------- 地图 --------------------------------- */
+function drawMap(d) {
+  const svg = $("#map");
+  if (!svg) return;
+  const geo = d.geo || {};
+  const plan = d.plan;
+  const W = 1000, H = 320;
+  const padL = 64, padR = 148, padT = 30, padB = 30;
+  const pts = [];
+  plan.days.forEach((day, di) => day.activities.forEach((a) => {
+    if (a.kind === "sight" && geo[a.poi_id]) pts.push({ ...geo[a.poi_id], day: di });
+  }));
+  if (!pts.length) { svg.innerHTML = ""; return; }
+  const center = geo["__center__"] || pts[0];
+  const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  const spanLat = Math.max(0.03, maxLat - minLat), spanLon = Math.max(0.03, maxLon - minLon);
+  const scale = Math.min((W - padL - padR) / spanLon, (H - padT - padB) / spanLat);
+  const offX = padL + ((W - padL - padR) - spanLon * scale) / 2;
+  const offY = padT + ((H - padT - padB) - spanLat * scale) / 2;
+  const x = (lon) => offX + (lon - minLon) * scale;
+  const y = (lat) => H - offY - (lat - minLat) * scale;
+
+  let g = `<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e6efec" stroke-width="1"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="#f5faf9"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`;
+
+  plan.days.forEach((day, di) => {
+    const seg = day.activities.filter((a) => a.kind === "sight" && geo[a.poi_id]).map((a) => geo[a.poi_id]);
+    if (seg.length < 2) return;
+    const dpath = seg.map((p, i) => `${i ? "L" : "M"}${x(p.lon).toFixed(1)},${y(p.lat).toFixed(1)}`).join(" ");
+    g += `<path d="${dpath}" fill="none" stroke="${DAY_COLORS[di % 5]}" stroke-width="2.2"
+            stroke-dasharray="6 5" opacity=".7" stroke-linejoin="round"/>`;
+  });
+
+  // 标记 + 防重叠标签（尝试右/左/上/下四个位置）
+  const boxes = [];
+  const hit = (b) => boxes.some((o) => !(b.x2 < o.x1 || b.x1 > o.x2 || b.y2 < o.y1 || b.y1 > o.y2));
+  let seq = 0;
+  plan.days.forEach((day, di) => {
+    day.activities.filter((a) => a.kind === "sight" && geo[a.poi_id]).forEach((a) => {
+      const p = geo[a.poi_id];
+      const cx = x(p.lon), cy = y(p.lat);
+      seq += 1;
+      const color = DAY_COLORS[di % 5];
+      const text = p.name.length > 9 ? p.name.slice(0, 9) + "…" : p.name;
+      const w = text.length * 12 + 6, hgt = 15;
+      const cands = [
+        { tx: cx + 16, ty: cy + 4, b: { x1: cx + 14, x2: cx + 16 + w, y1: cy - 10, y2: cy + 8 } },
+        { tx: cx - 16 - w, ty: cy + 4, b: { x1: cx - 18 - w, x2: cx - 14, y1: cy - 10, y2: cy + 8 } },
+        { tx: cx - w / 2, ty: cy - 18, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy - 30, y2: cy - 12 } },
+        { tx: cx - w / 2, ty: cy + 26, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy + 18, y2: cy + 32 } },
+      ];
+      const pick = cands.find((c) => !hit(c.b)) || cands[3];
+      boxes.push(pick.b);
+      boxes.push({ x1: cx - 11, x2: cx + 11, y1: cy - 11, y2: cy + 11 });
+      g += `<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="${color}" stroke-width="2.4"/>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${seq}</text>
+            <text x="${pick.tx}" y="${pick.ty}" font-size="11.5" fill="#1f3d38"
+                  paint-order="stroke" stroke="#f5faf9" stroke-width="3.2" stroke-linejoin="round">${esc(text)}</text>`;
+    });
+  });
+
+  g += `<text x="${padL - 24}" y="20" font-size="11.5" fill="#6b807c">${esc(center.name || "")} · 路线示意（非导航地图，坐标为人工整理 ±500m）</text>`;
+  plan.days.forEach((day, di) => {
+    const lx = W - 104, ly = 46 + di * 20;
+    g += `<rect x="${lx}" y="${ly - 7}" width="14" height="3" rx="1.5" fill="${DAY_COLORS[di % 5]}"/>
+          <text x="${lx + 20}" y="${ly - 1}" font-size="11" fill="#3f5c57">Day ${di + 1}</text>`;
+  });
+  // 比例尺
+  const kmPerPx = 111 / scale * 0.98;
+  const barPx = Math.min(160, Math.max(50, 10 / kmPerPx));
+  g += `<line x1="${padL - 24}" y1="${H - 18}" x2="${padL - 24 + barPx}" y2="${H - 18}" stroke="#8aa19c" stroke-width="2"/>
+        <text x="${padL - 24}" y="${H - 24}" font-size="10.5" fill="#8aa19c">${(barPx * kmPerPx).toFixed(0)} km</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+
+/* --------------------------------- 预算 --------------------------------- */
+function renderBudget(d) {
+  const p = d.plan, sim = d.budget_sim || p.metrics.budget_sim || {};
+  const total = Math.max(...p.budget.map((b) => b.amount), 1);
+  const bars = p.budget.map((b) => `
+    <div class="bar"><div>${esc(b.category)}</div>
+      <div class="track"><div class="fill" style="width:${(b.amount / total * 100).toFixed(1)}%"></div></div>
+      <div class="amt">¥${fmt(b.amount)}</div></div>`).join("");
+  const rows = p.budget.map((b) => `<tr><td>${esc(b.category)}</td><td>${esc(b.item)}</td>
+      <td class="num">¥${fmt(b.amount)}</td><td>${esc(b.basis)}</td><td>${esc(b.prov)}</td></tr>`).join("");
+  const over = (sim.overrun_prob ?? 0) * 100;
+  return `
+  <div class="bars">${bars}</div>
+  <div class="risk">
+    <h4>不确定性：蒙特卡洛 4000 次模拟</h4>
+    <p>点估计 <b>¥${fmt(sim.base)}</b> · 区间 <b>¥${fmt(sim.low)} – ¥${fmt(sim.high)}</b> · 中位数 ¥${fmt(sim.p50)} · P90 ¥${fmt(sim.p90)}</p>
+    <p>超出预算概率 <b style="color:${over > 60 ? "#b91c1c" : over > 25 ? "#b45309" : "#15803d"}">${over.toFixed(0)}%</b>
+       ${sim.budget ? `（预算 ¥${fmt(sim.budget)}，余量 ¥${fmt(sim.headroom)}）` : ""}</p>
+    <p style="color:#6b807c">${esc(sim.note || "")}</p>
+  </div>
+  <table style="margin-top:14px"><thead><tr><th>类别</th><th>明细</th><th class="num">金额</th><th>计算依据</th><th>来源状态</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr class="total"><td colspan="2">合计</td><td class="num">¥${fmt(p.total_cost)}</td><td colspan="2">预算 ¥${fmt(p.request.budget)}</td></tr></tfoot>
+  </table>`;
+}
+
+/* -------------------------------- 来源核验 ------------------------------- */
+function renderProv(d) {
+  const p = d.plan;
+  const rows = [];
+  p.days.forEach((day) => day.activities.forEach((a) => {
+    if (a.kind === "sight") rows.push(a);
+  }));
+  const prov = p.provenance_report || {};
+  const trs = rows.map((a) => {
+    const isWarn = (a.flag || "").includes("未核实");
+    return `<tr><td>${esc(a.title)}</td><td>Day ${p.days.findIndex((x) => x.activities.includes(a)) + 1}</td>
+      <td class="num">¥${fmt(a.cost)}</td>
+      <td><span class="badge ${isWarn ? "un" : "ok"}">${isWarn ? "⚠ 未核实" : "✔ 已核验/免费"}</span></td>
+      <td>${esc(a.flag || "—")}</td></tr>`;
+  }).join("");
+  return `
+  <div class="risk" style="margin-bottom:12px">
+    <h4>数据可信度总览</h4>
+    <p>行程涉及 <b>${prov.fields}</b> 个票价/时间字段：已核验 <b>${prov.verified}</b> 个，未核实 <b>${prov.unverified}</b> 个，覆盖率 <b>${((prov.coverage || 0) * 100).toFixed(1)}%</b>。</p>
+    <p style="color:#6b807c">${esc(prov.disclaimer || "")}</p>
+  </div>
+  <table><thead><tr><th>景点</th><th>日期</th><th class="num">门票</th><th>状态</th><th>标记</th></tr></thead><tbody>${trs}</tbody></table>
+  <p style="margin-top:10px;font-size:12px;color:#6b807c">已核验示例：深圳世界之窗（本地宝·2025-07-07）、仙湖植物园（深圳市城管局官网）；其余为离线快照，系统一律标 ⚠，绝不伪装成已核验。</p>`;
+}
+
+/* -------------------------------- 重规划对比 ------------------------------ */
+function renderDiff(d) {
+  if (!d.before) return `<div style="color:#6b807c;padding:24px 6px">本次没有重规划对比数据。点击左侧「雨天重排 / 闭馆重排 / 压缩预算」可触发。</div>`;
+  const b = d.before, a = d.plan;
+  const col = (plan, title) => `
+    <div class="diffcol"><h4>${title} · v${plan.version} · ¥${fmt(plan.total_cost)}</h4>
+      <div class="body">${plan.days.map((day, i) => `
+        <div class="drow"><div class="a">D${i + 1}</div><div>${day.activities.filter((x) => x.kind === "sight").map((x) => esc(x.title)).join(" · ") || "—"}</div></div>`).join("")}
+      </div></div>`;
+  const rows = (d.diff || []).map((x) => `<div class="drow ${x.action}"><div class="a">${x.action_cn}</div>
+      <div>第 ${x.day + 1} 天 · ${esc(x.title)} <span style="color:#7c8f8b">${esc(x.detail || "")}</span></div></div>`).join("");
+  return `<div style="margin-bottom:12px;font-size:12.8px;color:#3f5c57">
+      触发条件：<b>${esc((d.trigger || {}).detail || "")}</b></div>
+    <div class="diffgrid">${col(b, "原方案")}${col(a, "新方案")}</div>
+    <h4 style="margin:16px 0 6px;font-size:13px">改动清单</h4><div>${rows}</div>`;
+}
+
+/* --------------------------------- 轨迹 --------------------------------- */
+function renderTrace(d) {
+  const tr = d.trace || d.plan.trace || [];
+  const rows = tr.map((s, i) => `<div class="tstep"><div class="n">${String(i + 1).padStart(2, "0")}</div>
+      <div class="s">${esc(s.step)}</div><div class="d">${esc(s.detail || s.order || s.method || "")}</div></div>`).join("");
+  const tools = META.tools.map((t) => `<span class="tag info">${esc(t.name)}</span>`).join(" ");
+  return `<div style="margin-bottom:10px;font-size:12.5px;color:#3f5c57">已注册工具：${tools}</div>
+    <div class="trace">${rows || '<div style="color:#6b807c">无轨迹</div>'}</div>`;
+}
+
+/* --------------------------------- 交互 --------------------------------- */
+$$("#tabs button").forEach((b) => b.onclick = () => {
+  STATE.tab = b.dataset.tab;
+  $$("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  renderView();
+});
+$("#btn-run").onclick = () => run();
+$$("[data-replan]").forEach((b) => b.onclick = () => run(b.dataset.replan));
+
+boot();

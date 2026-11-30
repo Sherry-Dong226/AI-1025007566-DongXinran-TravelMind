@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行知 TravelMind · 多约束旅游规划智能体</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">行</div>
+    <div>
+      <h1>行知 <span>TravelMind</span></h1>
+      <p>多约束旅游规划智能体 · 十二城 · 来源可核验</p>
+    </div>
+  </div>
+  <div class="topmeta" id="topmeta"></div>
+</header>
+
+<main class="layout">
+  <aside class="panel left">
+    <div class="panel-head">
+      <h2>需求输入</h2>
+      <span class="hint">自然语言，一句说完</span>
+    </div>
+    <textarea id="q" spellcheck="false">12月5日到7日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗</textarea>
+    <div class="chips" id="chips"></div>
+    <div class="actions">
+      <button class="primary" id="btn-run">生成行程</button>
+      <button class="ghost" data-replan="第二天预报小到中雨，把行程改一下">雨天重排</button>
+      <button class="ghost" data-replan="世界之窗临时闭园，重新安排第二天">闭馆重排</button>
+      <button class="ghost" data-replan="预算超了，压到6500以内">压缩预算</button>
+      <button class="ghost" data-replan="第二天想加一个深圳博物馆，重新排一下">临时加点</button>
+    </div>
+    <div class="policy">
+      <div class="policy-title">运行约束（写进代码，不靠提示词）</div>
+      <ul>
+        <li>票价 / 营业时间只来自数据层，模型不得生成</li>
+        <li>每个字段带来源与抓取时间，未核实显示 <b>⚠</b></li>
+        <li>开放时间、闭馆日、体力、预算为硬约束</li>
+        <li>越界指令（改价 / 忽略约束）直接拒答并留痕</li>
+      </ul>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="replycard" id="reply">
+      <div class="reply-empty">
+        <div class="big">输入需求 → 生成可执行行程</div>
+        <p>系统会先解析意图与槽位，再做 CSP 分日、路线排序、时间轴模拟、规则校验与预算蒙特卡洛。</p>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="plan" class="active">行程单</button>
+      <button data-tab="budget">预算与风险</button>
+      <button data-tab="prov">来源核验</button>
+      <button data-tab="diff">重规划对比</button>
+      <button data-tab="trace">执行轨迹</button>
+    </nav>
+    <div id="view" class="view"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>行知 TravelMind v1.0 · 课程大作业演示系统</span>
+  <span id="footstat"></span>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+"""本地 Web 服务（仅标准库）：提供 API 与静态前端。
+
+运行：python -m travelmind.server --port 8765
+浏览器打开 http://127.0.0.1:8765
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from .agent import TravelAgent
+from .data_loader import DataStore
+from .tools import ToolRegistry
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+_STORE = DataStore()
+_META_CACHE: dict = {}
+
+DEMOS = {
+    "family": [
+        "12月5日到7日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗",
+    ],
+    "rain": [
+        "12月5日到7日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗",
+        "第二天预报小到中雨，把行程改一下",
+    ],
+    "photo": [
+        "两个人去深圳3天，预算4500，喜欢摄影，要拍日落和城市夜景，节奏正常",
+    ],
+    "budget": [
+        "两个人去深圳3天，预算4500，喜欢摄影，要拍日落和城市夜景",
+        "预算超了，压到3800以内",
+    ],
+    "multi": [
+        "12月12日到14日带爸妈去杭州玩3天，预算9000，喜欢人文和自然，节奏慢一点",
+    ],
+    "beijing": [
+        "1月10日到12日两个人去北京玩3天，预算7000，想看历史古迹和博物馆",
+    ],
+}
+
+
+def _meta() -> dict:
+    if _META_CACHE:
+        return _META_CACHE
+    tools = ToolRegistry(_STORE).describe()
+    cities = [c.to_dict() for c in _STORE.cities.values()]
+    stats = _STORE.stats()
+    verified_fields = sum(1 for p in _STORE.pois for s in p.sources.values() if s.status == "verified")
+    total_fields = sum(len(p.sources) for p in _STORE.pois)
+    _META_CACHE.update({
+        "cities": cities,
+        "tools": tools,
+        "stats": stats,
+        "provenance": {"verified_fields": verified_fields, "total_fields": total_fields,
+                       "coverage": round(verified_fields / max(1, total_fields), 4)},
+        "rules": ["R1 开放时间", "R2 闭馆日", "R3 日容量", "R4 预算", "R5 必去点", "R6 重复",
+                  "R7 接驳", "R8 未核实", "R9 体力", "R10 雨天户外", "R11 用餐", "R12 预约"],
+    })
+    return _META_CACHE
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "TravelMind/1.0"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, code: int, body: bytes, ctype: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, code: int = 200) -> None:
+        self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"),
+                   "application/json; charset=utf-8")
+
+    def _static(self, rel: str) -> None:
+        path = (WEB_DIR / rel).resolve()
+        if not str(path).startswith(str(WEB_DIR.resolve())) or not path.is_file():
+            self._send(404, b"not found", "text/plain; charset=utf-8")
+            return
+        ctype = {"html": "text/html; charset=utf-8", "js": "application/javascript; charset=utf-8",
+                 "css": "text/css; charset=utf-8", "svg": "image/svg+xml"}.get(
+                     path.suffix.lstrip("."), "application/octet-stream")
+        self._send(200, path.read_bytes(), ctype)
+
+    def do_GET(self) -> None:
+        u = urlparse(self.path)
+        if u.path in ("/", "/index.html"):
+            self._static("index.html")
+        elif u.path.startswith("/api/meta"):
+            self._json(_meta())
+        elif u.path.startswith("/api/demo"):
+            q = parse_qs(u.query)
+            name = (q.get("name") or ["family"])[0]
+            steps = DEMOS.get(name, DEMOS["family"])
+            self._json(self._run(steps))
+        else:
+            self._static(u.path.lstrip("/"))
+
+    def do_POST(self) -> None:
+        u = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            payload = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            payload = {}
+        if u.path.startswith("/api/chat") or u.path.startswith("/api/replan"):
+            text = (payload.get("text") or "").strip()
+            if not text:
+                self._json({"reply": "请输入需求，例如：深圳3天亲子行程，预算8000", "intent": "chat"})
+                return
+            self._json(self._run([text]))
+        else:
+            self._json({"error": "unknown endpoint"}, 404)
+
+    @staticmethod
+    def _run(steps: list[str]) -> dict:
+        agent = TravelAgent(store=_STORE)
+        results = []
+        for s in steps:
+            results.append(agent.handle(s))
+        last = results[-1]
+        out = dict(last)
+        out["steps"] = [{"input": s, "reply": r.get("reply", ""), "intent": r.get("intent")}
+                        for s, r in zip(steps, results)]
+        if len(results) > 1 and "before" not in out:
+            out["before"] = results[-2].get("plan")
+        geo = {}
+        plan = out.get("plan")
+        if plan:
+            for d in plan["days"]:
+                for a in d["activities"]:
+                    if a.get("poi_id") and a["poi_id"] not in geo:
+                        p = _STORE.by_id(a["poi_id"])
+                        if p:
+                            geo[p.id] = {"lat": p.lat, "lon": p.lon, "name": p.name,
+                                         "district": p.district, "ticket": p.ticket_adult}
+            city = _STORE.city(plan["request"]["city"])
+            if city:
+                geo["__center__"] = {"lat": city.lat, "lon": city.lon, "name": city.name}
+        out["geo"] = geo
+        return out
+
+
+def serve(port: int = 8765) -> None:
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"TravelMind running at http://127.0.0.1:{port}")
+    httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args()
+    serve(args.port)

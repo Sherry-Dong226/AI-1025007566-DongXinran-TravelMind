@@ -177,7 +177,7 @@ def fig_flow():
 def fig_eval():
     data = json.loads((Path(__file__).resolve().parent.parent / "eval" / "results.json").read_text(encoding="utf-8"))
     m = data["metrics"]
-    W, H = 1500, 640
+    W, H = 1500, 680
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
     text(d, (60, 40), "14 条用例与留一法意图识别", size=32, bold=True)
@@ -202,7 +202,7 @@ def fig_eval():
         text(d, (track_x + track_w + 22, y + 12), f"{v * 100:.1f}%", size=24, bold=True, fill=TEAL if v >= 0.9 else AMBER)
         text(d, (track_x + 14, y + 58), note, size=15, fill=SUB)
 
-    text(d, (60, H - 70), "说明：硬约束满足率的唯一失分项是 T03（预算 800 元/2 人/3 天），系统判定“预算不足”并给出降级建议，属于预期的诚实失败。", size=16, fill=SUB)
+    text(d, (60, H - 36), "说明：硬约束满足率的唯一失分项是 T03（预算 800 元/2 人/3 天），系统判定“预算不足”并给出降级建议，属于预期的诚实失败。", size=16, fill=SUB)
     img.save(OUT / "fig_eval.png")
 
 

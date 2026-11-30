@@ -1,0 +1,256 @@
+{
+  "hotels": [
+    {
+      "id": "h_sz_cbd",
+      "city": "shenzhen",
+      "area": "福田CBD",
+      "name": "福田CBD商务酒店（示例）",
+      "price": 460,
+      "tier": "舒适型",
+      "note": "地铁1/2/3号线换乘便利，适合亲子与商务",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_sz_ns",
+      "city": "shenzhen",
+      "area": "南山海岸城",
+      "name": "南山海岸城酒店（示例）",
+      "price": 520,
+      "tier": "舒适型",
+      "note": "近深圳湾/世界之窗，夜景好",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_sz_dp",
+      "city": "shenzhen",
+      "area": "大鹏较场尾",
+      "name": "较场尾海景民宿（示例）",
+      "price": 380,
+      "tier": "民宿",
+      "note": "看日出，适合东线行程",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_beijing_center",
+      "city": "beijing",
+      "area": "市中心",
+      "name": "beijing市中心舒适型酒店（示例）",
+      "price": 560,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_shanghai_center",
+      "city": "shanghai",
+      "area": "市中心",
+      "name": "shanghai市中心舒适型酒店（示例）",
+      "price": 580,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_guangzhou_center",
+      "city": "guangzhou",
+      "area": "市中心",
+      "name": "guangzhou市中心舒适型酒店（示例）",
+      "price": 450,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_hongkong_center",
+      "city": "hongkong",
+      "area": "市中心",
+      "name": "hongkong市中心舒适型酒店（示例）",
+      "price": 780,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_hangzhou_center",
+      "city": "hangzhou",
+      "area": "市中心",
+      "name": "hangzhou市中心舒适型酒店（示例）",
+      "price": 460,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_nanjing_center",
+      "city": "nanjing",
+      "area": "市中心",
+      "name": "nanjing市中心舒适型酒店（示例）",
+      "price": 400,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_suzhou_center",
+      "city": "suzhou",
+      "area": "市中心",
+      "name": "suzhou市中心舒适型酒店（示例）",
+      "price": 400,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_chengdu_center",
+      "city": "chengdu",
+      "area": "市中心",
+      "name": "chengdu市中心舒适型酒店（示例）",
+      "price": 380,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_chongqing_center",
+      "city": "chongqing",
+      "area": "市中心",
+      "name": "chongqing市中心舒适型酒店（示例）",
+      "price": 350,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_changsha_center",
+      "city": "changsha",
+      "area": "市中心",
+      "name": "changsha市中心舒适型酒店（示例）",
+      "price": 340,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    },
+    {
+      "id": "h_wuhan_center",
+      "city": "wuhan",
+      "area": "市中心",
+      "name": "wuhan市中心舒适型酒店（示例）",
+      "price": 360,
+      "tier": "舒适型",
+      "note": "按城市能级给出的示例价（未核实），实际以预订平台为准",
+      "prov": {
+        "source_name": "离线快照（人工整理）",
+        "tier": "estimate",
+        "url": "",
+        "fetched_at": "2026-11-30",
+        "status": "unverified",
+        "confidence": 0.35,
+        "note": "未在本次运行中核验，出行前须复核"
+      }
+    }
+  ]
+}

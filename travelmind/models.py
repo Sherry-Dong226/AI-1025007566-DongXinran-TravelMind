@@ -171,6 +171,9 @@ class TripRequest:
     origin: str = "深圳北站"
     origin_city: str = "wuhan"
     city: str = "shenzhen"
+    cities: list[str] = field(default_factory=list)   # 多城联游的城市序列；空表示单城
+    city_days: list[int] = field(default_factory=list)  # 与 cities 对齐的每城天数
+    extra_nights: int = 0                             # 跨城当天多住一晚
     start_date: date = field(default_factory=date.today)
     days: int = 3
     budget: float = 6000.0

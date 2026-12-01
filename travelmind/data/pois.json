@@ -28,7 +28,7 @@
       "chongqing": 15,
       "hangzhou": 15
     },
-    "generated_at": "2026-11-30T21:39:46+08:00",
+    "generated_at": "2026-12-01T13:05:15+08:00",
     "coord_note": "坐标为人工整理，精度约±500m，仅用于路线示意",
     "policy": "价格与营业时间只能来自本文件；未核验字段在行程单中显示 ⚠，预算按区间计"
   },
@@ -126,8 +126,8 @@
       "lat": 22.545,
       "lon": 113.982,
       "duration_min": 300,
-      "ticket_adult": 230,
-      "ticket_child": 160,
+      "ticket_adult": 228,
+      "ticket_child": 130,
       "hours": [
         {
           "days": [
@@ -135,12 +135,18 @@
             2,
             3,
             4,
-            5,
+            5
+          ],
+          "open": "10:00",
+          "close": "19:00"
+        },
+        {
+          "days": [
             6,
             7
           ],
           "open": "10:00",
-          "close": "22:00"
+          "close": "20:00"
         }
       ],
       "indoor": false,
@@ -159,22 +165,22 @@
       "city": "shenzhen",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "去哪儿网门票（深圳欢乐谷）",
+          "tier": "scenic",
+          "url": "https://touch.piao.qunar.com/touch/detail_10462.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.62,
+          "note": "票价为平台实时售价（非官网挂牌价）：成人票 ¥228、儿童/长者优待票 ¥130。开放时间取自携程景点页当日公告：11月23日-12月11日 周一至周五 10:00-19:00、周六至周日 10:00-20:00（URL: https://you.ctrip.com/sight/shenzhen26/13720.html）；官网 happyvalley.cn 仅有导航与购票入口，未公示票价。　原文：“陆公园全天门票成人票 ¥228；优待票（儿童/长者）¥130”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "去哪儿网门票（深圳欢乐谷）",
+          "tier": "scenic",
+          "url": "https://touch.piao.qunar.com/touch/detail_10462.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.62,
+          "note": "票价为平台实时售价（非官网挂牌价）：成人票 ¥228、儿童/长者优待票 ¥130。开放时间取自携程景点页当日公告：11月23日-12月11日 周一至周五 10:00-19:00、周六至周日 10:00-20:00（URL: https://you.ctrip.com/sight/shenzhen26/13720.html）；官网 happyvalley.cn 仅有导航与购票入口，未公示票价。　原文：“陆公园全天门票成人票 ¥228；优待票（儿童/长者）¥130”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -194,7 +200,8 @@
           "confidence": 0.35,
           "note": "未在本次运行中核验，出行前须复核"
         }
-      }
+      },
+      "closed_days": []
     },
     {
       "id": "szbwg",
@@ -209,7 +216,6 @@
       "hours": [
         {
           "days": [
-            1,
             2,
             3,
             4,
@@ -241,22 +247,22 @@
       "city": "shenzhen",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳本地宝（景点宝）",
+          "tier": "museum",
+          "url": "https://m.bendibao.com/tour/jingdianbao/?type1=free",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.7,
+          "note": "免费（无成人/儿童票概念，故均记 0）。时间存在来源差异：深圳市文化广电旅游体育局《博物馆一览表》（2026-01-28）记“深圳博物馆历史民俗馆 9:00—18:00，周一闭馆”，本地宝（更新 2026.08.13）记 10:00-18:00 并注明暑期 7/1-8/31 为 9:00-21:00；此处按更新更近的本地宝取值，置信度下调。　原文：“深圳博物馆 免费免预约；每周二至周日10:00-18:00(17:30停止入场，周一闭馆)”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳本地宝（景点宝）",
+          "tier": "museum",
+          "url": "https://m.bendibao.com/tour/jingdianbao/?type1=free",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.7,
+          "note": "免费（无成人/儿童票概念，故均记 0）。时间存在来源差异：深圳市文化广电旅游体育局《博物馆一览表》（2026-01-28）记“深圳博物馆历史民俗馆 9:00—18:00，周一闭馆”，本地宝（更新 2026.08.13）记 10:00-18:00 并注明暑期 7/1-8/31 为 9:00-21:00；此处按更新更近的本地宝取值，置信度下调。　原文：“深圳博物馆 免费免预约；每周二至周日10:00-18:00(17:30停止入场，周一闭馆)”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -378,8 +384,8 @@
             6,
             7
           ],
-          "open": "00:00",
-          "close": "23:59"
+          "open": "06:00",
+          "close": "23:00"
         }
       ],
       "indoor": false,
@@ -400,22 +406,22 @@
       "city": "shenzhen",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳市城市管理和综合执法局 / 深圳本地宝",
+          "tier": "park",
+          "url": "https://cgj.sz.gov.cn/gkmlpt/content/12/12196/mpost_12196342.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "开放时间为深圳市城市管理和综合执法局官方答复（2025-05-27）。免费依据：本地宝景点宝“免费景区”列表标注深圳湾公园“免费免预约/全年 06:00-23:00开放”（URL: https://m.bendibao.com/tour/jingdianbao/?type1=free）；官网页面未直接出现“免费”二字，故票价置信度略低于开放时间。　原文：“公园总面积约128.74公顷，沿海岸线长约13公里，有14个主题园。公园开放时间：6:00-23:00。”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳市城市管理和综合执法局 / 深圳本地宝",
+          "tier": "park",
+          "url": "https://cgj.sz.gov.cn/gkmlpt/content/12/12196/mpost_12196342.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "开放时间为深圳市城市管理和综合执法局官方答复（2025-05-27）。免费依据：本地宝景点宝“免费景区”列表标注深圳湾公园“免费免预约/全年 06:00-23:00开放”（URL: https://m.bendibao.com/tour/jingdianbao/?type1=free）；官网页面未直接出现“免费”二字，故票价置信度略低于开放时间。　原文：“公园总面积约128.74公顷，沿海岸线长约13公里，有14个主题园。公园开放时间：6:00-23:00。”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -435,7 +441,8 @@
           "confidence": 0.35,
           "note": "未在本次运行中核验，出行前须复核"
         }
-      }
+      },
+      "closed_days": []
     },
     {
       "id": "hsl",
@@ -770,12 +777,18 @@
             2,
             3,
             4,
-            5,
+            5
+          ],
+          "open": "09:30",
+          "close": "18:00"
+        },
+        {
+          "days": [
             6,
             7
           ],
-          "open": "09:30",
-          "close": "17:30"
+          "open": "09:00",
+          "close": "18:00"
         }
       ],
       "indoor": false,
@@ -803,13 +816,13 @@
           "note": "未在本次运行中核验，出行前须复核"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
+          "source_name": "去哪儿网门票（东部华侨城）",
+          "tier": "scenic",
+          "url": "http://piao.qunar.com/ticket/detaillight_5408.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
           "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "note": "票价未获取到：该页显示“暂无报价”，在售产品仅森林小火车等单项，未见大侠谷成人/儿童门票挂牌价；同程、欣欣等页仅见“大侠谷+茶溪谷二日游套票 市场价230元”，并非大侠谷单园票价，故不填。开放时间同时被欣欣旅游“09:30-17:30，周末及法定节假日提前半小时开园”部分印证，但两处关园时间不一致（17:30 vs 18:00），仅开放时间可核验。　原文：“周一至周五 09:30-18:00开园（17:00停止入园）；周六至周日 09:00-18:00”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -829,7 +842,8 @@
           "confidence": 0.35,
           "note": "未在本次运行中核验，出行前须复核"
         }
-      }
+      },
+      "closed_days": []
     },
     {
       "id": "dapeng",
@@ -852,8 +866,8 @@
             6,
             7
           ],
-          "open": "08:30",
-          "close": "17:30"
+          "open": "00:00",
+          "close": "24:00"
         }
       ],
       "indoor": false,
@@ -873,22 +887,22 @@
       "city": "shenzhen",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳本地宝",
+          "tier": "heritage",
+          "url": "https://m.bendibao.com/show1000776.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "古城街区免费、全天开放；同页注明“部分景点（如大鹏博物馆等）可能单独收费，以现场公示为准”，故城内单馆门票未计入。　原文：“开放时间：全天开放；门票价格：大鹏所城入园门票：免费；无需预约”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "深圳本地宝",
+          "tier": "heritage",
+          "url": "https://m.bendibao.com/show1000776.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "古城街区免费、全天开放；同页注明“部分景点（如大鹏博物馆等）可能单独收费，以现场公示为准”，故城内单馆门票未计入。　原文：“开放时间：全天开放；门票价格：大鹏所城入园门票：免费；无需预约”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -908,7 +922,8 @@
           "confidence": 0.35,
           "note": "未在本次运行中核验，出行前须复核"
         }
-      }
+      },
+      "closed_days": []
     },
     {
       "id": "jcw",
@@ -1634,7 +1649,7 @@
       "lat": 22.59,
       "lon": 113.95,
       "duration_min": 240,
-      "ticket_adult": 240,
+      "ticket_adult": 199,
       "ticket_child": 140,
       "hours": [
         {
@@ -1648,7 +1663,7 @@
             7
           ],
           "open": "09:30",
-          "close": "17:30"
+          "close": "18:00"
         }
       ],
       "indoor": false,
@@ -1667,22 +1682,22 @@
       "city": "shenzhen",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "去哪儿网门票（深圳野生动物园）",
+          "tier": "scenic",
+          "url": "https://touch.piao.qunar.com/touch/detail_35503.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.65,
+          "note": "儿童票 140 元与官网《优惠信息》一致（“身高1.2-1.5米(含1.5米)的儿童可购买儿童票，票价：140元/张”，URL: https://www.szzoo.net/channels/3684.html）；官网未公示成人挂牌价，199 元为平台“成人票-标准价”实时报价。营业时间取自官网《营业时间》页“开园时间：09:30 闭园时间：18:00”（URL: https://www.szzoo.net/channels/3685.　原文：“深圳野生动物园门票成人票 ¥199起；门票儿童票 ¥140起”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "去哪儿网门票（深圳野生动物园）",
+          "tier": "scenic",
+          "url": "https://touch.piao.qunar.com/touch/detail_35503.html",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.65,
+          "note": "儿童票 140 元与官网《优惠信息》一致（“身高1.2-1.5米(含1.5米)的儿童可购买儿童票，票价：140元/张”，URL: https://www.szzoo.net/channels/3684.html）；官网未公示成人挂牌价，199 元为平台“成人票-标准价”实时报价。营业时间取自官网《营业时间》页“开园时间：09:30 闭园时间：18:00”（URL: https://www.szzoo.net/channels/3685.　原文：“深圳野生动物园门票成人票 ¥199起；门票儿童票 ¥140起”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -1702,7 +1717,8 @@
           "confidence": 0.35,
           "note": "未在本次运行中核验，出行前须复核"
         }
-      }
+      },
+      "closed_days": []
     },
     {
       "id": "zyj",
@@ -2192,7 +2208,7 @@
       "lon": 116.3972,
       "duration_min": 210,
       "ticket_adult": 60,
-      "ticket_child": 20,
+      "ticket_child": 0,
       "hours": [
         {
           "days": [
@@ -2227,22 +2243,22 @@
       "city": "beijing",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "故宫博物院官网·票务政策（在线订票页）",
+          "tier": "official",
+          "url": "https://ticket.dpm.org.cn/",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.95,
+          "note": "60/40 为旺季/淡季大门票价，按旺季录入；儿童：未满18周岁中国公民免费，故 ticket_child=0（原数据 20 元实为18岁以上学生票）。开放时间：旺季入馆8:30、闭馆17:00；淡季入馆8:30、闭馆16:30。除法定节假日外全年周一全天闭馆。　原文：“每年4月1日至10月31日为旺季，门票60元/人；每年11月1日至次年3月31日为淡季，门票40元/人”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "故宫博物院官网·票务政策（在线订票页）",
+          "tier": "official",
+          "url": "https://ticket.dpm.org.cn/",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.95,
+          "note": "60/40 为旺季/淡季大门票价，按旺季录入；儿童：未满18周岁中国公民免费，故 ticket_child=0（原数据 20 元实为18岁以上学生票）。开放时间：旺季入馆8:30、闭馆17:00；淡季入馆8:30、闭馆16:30。除法定节假日外全年周一全天闭馆。　原文：“每年4月1日至10月31日为旺季，门票60元/人；每年11月1日至次年3月31日为淡季，门票40元/人”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -2273,7 +2289,7 @@
       "lon": 116.4066,
       "duration_min": 120,
       "ticket_adult": 34,
-      "ticket_child": 17,
+      "ticket_child": 0,
       "hours": [
         {
           "days": [
@@ -2306,22 +2322,22 @@
       "city": "beijing",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "北京旅游网（北京市文化和旅游局宣传中心）·天坛公园",
+          "tier": "government",
+          "url": "https://s.visitbeijing.com.cn/index.php/attraction/101409",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.85,
+          "note": "34 元为旺季联票（含祈年殿/回音壁/圜丘），大门票旺季15元、淡季10元，淡季联票28元；儿童 18 周岁以下凭证免费（原数据 17 元为18岁以上学生优惠票）。公园开放：旺季6:00开园、22:00闭园，淡季6:30开园；园内景点（祈年殿等）8:00开门、逢周一关闭（法定节假日正常开放），故 closed_days 记为空但需注意景点周一闭馆。　原文：“门票：15元，优惠票：7.5元 联票：34元，优惠票：17元”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "北京旅游网（北京市文化和旅游局宣传中心）·天坛公园",
+          "tier": "government",
+          "url": "https://s.visitbeijing.com.cn/index.php/attraction/101409",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.85,
+          "note": "34 元为旺季联票（含祈年殿/回音壁/圜丘），大门票旺季15元、淡季10元，淡季联票28元；儿童 18 周岁以下凭证免费（原数据 17 元为18岁以上学生优惠票）。公园开放：旺季6:00开园、22:00闭园，淡季6:30开园；园内景点（祈年殿等）8:00开门、逢周一关闭（法定节假日正常开放），故 closed_days 记为空但需注意景点周一闭馆。　原文：“门票：15元，优惠票：7.5元 联票：34元，优惠票：17元”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -3784,20 +3800,26 @@
       "lat": 31.2323,
       "lon": 121.475,
       "duration_min": 180,
-      "ticket_adult": 0,
-      "ticket_child": 0,
+      "ticket_adult": 148,
+      "ticket_child": 74,
       "hours": [
         {
           "days": [
             2,
             3,
             4,
-            5,
-            6,
             7
           ],
           "open": "09:00",
           "close": "17:00"
+        },
+        {
+          "days": [
+            5,
+            6
+          ],
+          "open": "09:00",
+          "close": "21:00"
         }
       ],
       "closed_days": [
@@ -3820,22 +3842,22 @@
       "city": "shanghai",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "上海博物馆（官方发布，上观号转载）·世界树之巅大展票务公告",
+          "tier": "official",
+          "url": "https://www.shobserver.com/sgh/detail?id=4080668",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.9,
+          "note": "重要变化：2026.7.9-2027.11.14 人民广场馆仅展出“世界树之巅：美洲古代文明大展”，期间不再展出常设展，所有观众均需购票，全价票148元；6-18周岁未成年人等适用优惠票74元，6周岁及以下免票（1名成人可带2名）。12月开放：周二至周四、周日9:00-17:00（15:00停止入场），周五、周六9:00-21:00，周一闭馆（国定假日除外）。东馆常设展仍免费。　原文：“全价票 价格：148元”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "上海博物馆（官方发布，上观号转载）·世界树之巅大展票务公告",
+          "tier": "official",
+          "url": "https://www.shobserver.com/sgh/detail?id=4080668",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.9,
+          "note": "重要变化：2026.7.9-2027.11.14 人民广场馆仅展出“世界树之巅：美洲古代文明大展”，期间不再展出常设展，所有观众均需购票，全价票148元；6-18周岁未成年人等适用优惠票74元，6周岁及以下免票（1名成人可带2名）。12月开放：周二至周四、周日9:00-17:00（15:00停止入场），周五、周六9:00-21:00，周一闭馆（国定假日除外）。东馆常设展仍免费。　原文：“全价票 价格：148元”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -3947,7 +3969,7 @@
       "lon": 121.657,
       "duration_min": 420,
       "ticket_adult": 475,
-      "ticket_child": 355,
+      "ticket_child": 356,
       "hours": [
         {
           "days": [
@@ -3981,22 +4003,22 @@
       "city": "shanghai",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "光明网（引上海迪士尼官方公告）",
+          "tier": "media",
+          "url": "https://m.gmw.cn/toutiao/2025-08/25/content_1304123242.htm",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "迪士尼为动态日历票价：475元为常规日最低标准票（12-64周岁），最高799元；儿童（3-11周岁）约为标准票七五折，常规日356元，其他档位404-599元不等，需按出行日期查官方价格日历。当日（2026-12-01）乐园运营时间以官网为准：8:30-20:30，每日时间会调整，无闭园日。　原文：“基础票价和最高票价均保持不变，仍分别为475元人民币和799元人民币”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "光明网（引上海迪士尼官方公告）",
+          "tier": "media",
+          "url": "https://m.gmw.cn/toutiao/2025-08/25/content_1304123242.htm",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.8,
+          "note": "迪士尼为动态日历票价：475元为常规日最低标准票（12-64周岁），最高799元；儿童（3-11周岁）约为标准票七五折，常规日356元，其他档位404-599元不等，需按出行日期查官方价格日历。当日（2026-12-01）乐园运营时间以官网为准：8:30-20:30，每日时间会调整，无闭园日。　原文：“基础票价和最高票价均保持不变，仍分别为475元人民币和799元人民币”"
         },
         "coord": {
           "source_name": "人工整理坐标",
@@ -14159,22 +14181,22 @@
       "city": "hangzhou",
       "sources": {
         "ticket": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "杭州网（浙江日报）·西湖还湖于民报道",
+          "tier": "media",
+          "url": "https://hznews.hangzhou.com.cn/chengshi/content/2026-04/17/content_9207826.htm",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.85,
+          "note": "西湖本体（环湖公园、苏堤白堤、断桥等）免费且昼夜开放，ticket 记 0。但西湖风景名胜区内有独立收费景点，需另行购票：雷峰塔40元、三潭印月（小瀛洲）20元、岳王庙25元、郭庄10元、六和塔门票20元+登塔10元、城隍阁30元、杭州动物园20元、云栖竹径8元等；灵隐飞来峰景区自2025年12月1日起免票（需线上预约），灵隐寺寺院门票另计。　原文：“2003年，西湖环湖以内所有公园全部免费、昼夜开放。推倒围墙，还湖于民，西湖景区成为全国第一个不收门票的5A级风景区。”"
         },
         "hours": {
-          "source_name": "离线快照（人工整理）",
-          "tier": "estimate",
-          "url": "",
-          "fetched_at": "2026-11-30",
-          "status": "unverified",
-          "confidence": 0.35,
-          "note": "未在本次运行中核验，出行前须复核"
+          "source_name": "杭州网（浙江日报）·西湖还湖于民报道",
+          "tier": "media",
+          "url": "https://hznews.hangzhou.com.cn/chengshi/content/2026-04/17/content_9207826.htm",
+          "fetched_at": "2026-12-01",
+          "status": "verified",
+          "confidence": 0.85,
+          "note": "西湖本体（环湖公园、苏堤白堤、断桥等）免费且昼夜开放，ticket 记 0。但西湖风景名胜区内有独立收费景点，需另行购票：雷峰塔40元、三潭印月（小瀛洲）20元、岳王庙25元、郭庄10元、六和塔门票20元+登塔10元、城隍阁30元、杭州动物园20元、云栖竹径8元等；灵隐飞来峰景区自2025年12月1日起免票（需线上预约），灵隐寺寺院门票另计。　原文：“2003年，西湖环湖以内所有公园全部免费、昼夜开放。推倒围墙，还湖于民，西湖景区成为全国第一个不收门票的5A级风景区。”"
         },
         "coord": {
           "source_name": "人工整理坐标",

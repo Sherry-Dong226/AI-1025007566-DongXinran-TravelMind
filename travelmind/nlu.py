@@ -178,6 +178,38 @@ class NLU:
         if city:
             slots["city"] = city
 
+        # 多城联游：按出现顺序识别城市全名（"先去广州再去深圳" → [guangzhou, shenzhen]）
+        hits: list[tuple[int, str]] = []
+        for code, c in self.store.cities.items():
+            idx = text.find(c.name)
+            if idx >= 0:
+                hits.append((idx, code))
+        hits.sort()
+        codes: list[str] = []
+        for _, code in hits:
+            if code not in codes:
+                codes.append(code)
+        if len(codes) >= 2:
+            slots["cities"] = codes[:3]
+            slots["city"] = codes[0]
+            # 每城天数："先去广州玩两天再去深圳玩两天" → [2, 2]，总天数取和
+            dur: list[int] = []
+            for code in codes[:3]:
+                cname = self.store.cities[code].name
+                pos = text.find(cname)
+                seg = text[pos + len(cname): pos + len(cname) + 12] if pos >= 0 else ""
+                m = re.search(r"([一二两三四五六七八九]|\d)\s*天", seg)
+                if m:
+                    n = _cn_int(m.group(1))
+                    dur.append(int(n) if n else 0)
+                else:
+                    dur = []
+                    break
+            if dur and len(dur) == len(codes[:3]) and all(d > 0 for d in dur):
+                slots["city_days"] = dur
+                slots["days"] = sum(dur)
+                slots["days_from_range"] = True
+
         # 出发地：默认"本地出发"（跨城时用户会说"从武汉出发/从北京去"）
         m_org = re.search(r"从\s*([\u4e00-\u9fa5]{2,4}?)\s*(出发|去|到)", text)
         if m_org:
@@ -294,6 +326,12 @@ class NLU:
         if "city" in slots:
             req.city = slots["city"]
             req.origin_city = slots.get("origin_city", slots["city"])
+        if "cities" in slots:
+            req.cities = list(slots["cities"])
+            req.city = req.cities[0]
+            req.origin_city = slots.get("origin_city", req.cities[0])
+            if "city_days" in slots:
+                req.city_days = list(slots["city_days"])
         if "origin_city" in slots:
             req.origin_city = slots["origin_city"]
         if "days" in slots:

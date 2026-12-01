@@ -365,7 +365,81 @@ TESTCASES = [
     dict(id="T14", name="信息查询", intent="query", severity="normal",
          input="仙湖植物园门票多少钱，几点开门",
          expect="返回带来源与获取时间的票价/时间，并标注核验状态"),
+    dict(id="T15", name="双城联游", intent="generate", severity="normal",
+         input="先去广州玩两天再去深圳玩两天，两个人，预算6000，喜欢美食和摄影",
+         expect="生成4天行程，前2天在广州、后2天在深圳，含跨城大交通"),
+    dict(id="T16", name="行程导出", intent="generate", severity="normal",
+         input="12月5日到7日两个人去深圳玩3天，预算6000，喜欢摄影",
+         expect="ics / md / checklist 三种格式都能生成，且 ics 含全部日程事件"),
+    dict(id="T17", name="闭馆日与必去点冲突", intent="generate", severity="boundary",
+         input="12月7日周一去深圳，2天，必去深圳博物馆，预算5000，两个人",
+         expect="周一不排博物馆，把必去点改到可行的日期并说明原因"),
+    dict(id="T18", name="老人同行·强度约束", intent="generate", severity="boundary",
+         input="带爸妈去深圳玩3天，预算7000，别安排爬山，节奏慢一点",
+         expect="不安排高强度点位（stamina≥4），单日景点数不超过3"),
+    dict(id="T19", name="超长行程·7天", intent="generate", severity="boundary",
+         input="深圳7天，两个人，预算12000，喜欢自然和美食",
+         expect="生成7天行程，每天都至少1个景点，无 error 级问题"),
+    dict(id="T20", name="未给预算", intent="generate", severity="boundary",
+         input="1月10日到12日两个人去北京，看博物馆和历史古迹",
+         expect="按默认预算生成方案，并在回复中说明预算为估算值"),
 ]
+
+
+def apply_verified(all_pois: list[dict], src_dir: str) -> dict:
+    """把 data_src/verified_*.json 的核验结果覆盖到数据层。
+
+    只有真实抓取过的字段才会被这里改写，并且一律升级为 status="verified"，
+    备注里保留原文片段（quote），方便答辩时逐条对质。
+    """
+    import glob
+
+    by_id = {p["id"]: p for p in all_pois}
+    applied, missing = [], []
+    for path in sorted(glob.glob(os.path.join(src_dir, "verified_*.json"))):
+        with open(path, encoding="utf-8") as f:
+            records = json.load(f)
+        for rec in records:
+            pid = rec.get("poi_id") or rec.get("id")
+            poi = by_id.get(pid)
+            if not poi:
+                missing.append(pid)
+                continue
+            if rec.get("ticket_adult") is not None:
+                poi["ticket_adult"] = rec["ticket_adult"]
+            if rec.get("ticket_child") is not None:
+                poi["ticket_child"] = rec["ticket_child"]
+            if rec.get("hours"):
+                poi["hours"] = rec["hours"]
+            if rec.get("closed_days") is not None:
+                poi["closed_days"] = rec["closed_days"]
+            note = (rec.get("note") or "")[:220]
+            quote = (rec.get("quote") or "")[:120]
+            prov_note = (note + ("　原文：“" + quote + "”") if quote else note)[:320]
+            base = {
+                "source_name": rec.get("source_name", "在线核验"),
+                "tier": rec.get("tier", "official"),
+                "url": rec.get("url", ""),
+                "fetched_at": rec.get("fetched_at", FETCH_DAY),
+                "status": "verified",
+                "confidence": float(rec.get("confidence", 0.9)),
+                "note": prov_note,
+            }
+            poi.setdefault("sources", {})
+            # 只有真的拿到了值才升级为 verified；抓不到就保持原来的"未核实"，
+            # 绝不能因为"访问过页面"就把旧值洗成已核验。
+            if rec.get("ticket_adult") is not None:
+                poi["ticket_adult"] = rec["ticket_adult"]
+                if rec.get("ticket_child") is not None:
+                    poi["ticket_child"] = rec["ticket_child"]
+                poi["sources"]["ticket"] = dict(base)
+            if rec.get("hours"):
+                poi["hours"] = rec["hours"]
+                if rec.get("closed_days") is not None:
+                    poi["closed_days"] = rec["closed_days"]
+                poi["sources"]["hours"] = dict(base)
+            applied.append(pid)
+    return {"applied": applied, "missing": missing}
 
 
 def main() -> None:
@@ -384,6 +458,12 @@ def main() -> None:
         all_pois.extend(wrapped)
         loaded[city] = len(wrapped)
 
+    merged = apply_verified(all_pois, src_dir)
+    if merged["applied"]:
+        print(f"[verify] 应用在线核验 {len(merged['applied'])} 条：{merged['applied']}")
+    if merged["missing"]:
+        print(f"[verify] 未匹配到 POI（检查 id）：{merged['missing']}")
+
     payload = {
         "meta": {
             "cities": ["shenzhen"] + [c for c in CITY_FILES if c in loaded],
@@ -392,8 +472,7 @@ def main() -> None:
             "coord_note": "坐标为人工整理，精度约±500m，仅用于路线示意",
             "policy": "价格与营业时间只能来自本文件；未核验字段在行程单中显示 ⚠，预算按区间计",
         },
-        "pois": all_pois,
-    }
+        "pois": all_pois,    }
     with open(os.path.join(OUT, "pois.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
     with open(os.path.join(OUT, "hotels.json"), "w", encoding="utf-8") as f:

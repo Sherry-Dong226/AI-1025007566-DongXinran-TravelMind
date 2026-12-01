@@ -85,7 +85,63 @@ def grade(tc: dict, r: dict) -> tuple[bool, str]:
     if tid == "T14":
         ok = ("元" in reply) and ("来源" in reply)
         return ok, "返回票价+来源" if ok else "缺少来源标注"
+    if tid == "T15":
+        segs = (plan or {}).get("metrics", {}).get("segments") or []
+        ok = bool(plan) and len(plan["days"]) == 4 and len(segs) == 2 and \
+            {s["city"] for s in segs} == {"guangzhou", "shenzhen"}
+        return ok, f"分段 {segs}" if ok else "未正确切成两城四天"
+    if tid == "T16":
+        from .export import plan_from_dict, to_checklist, to_ics, to_markdown
+        try:
+            p = plan_from_dict(plan or {})
+            ics, md, ck = to_ics(p), to_markdown(p), to_checklist(p)
+        except Exception as exc:
+            return False, f"导出异常 {exc}"
+        events = ics.count("BEGIN:VEVENT")
+        ok = "BEGIN:VCALENDAR" in ics and "## Day 1" in md and events >= 3 and bool(ck)
+        return ok, f"ics 事件 {events} 条，md {len(md)} 字，清单 {ck.count('- [ ]')} 项"
+    if tid == "T17":
+        if not plan:
+            return False, "未生成方案"
+        bad = [a for d in plan["days"] if d["weekday"] == "周一"
+               for a in d["activities"] if a["kind"] == "sight" and "深圳博物馆" in a["title"]]
+        moved = any("深圳博物馆" in a["title"] for d in plan["days"] for a in d["activities"])
+        ok = not bad
+        return ok, ("周一未排博物馆，必去点已改期" if moved else "周一已避开博物馆")
+    if tid == "T18":
+        store = _store()
+        hard = {p.name for p in store.pois_of("shenzhen") if p.stamina >= 4}
+        titles = [a["title"] for d in (plan or {}).get("days", [])
+                  for a in d["activities"] if a["kind"] == "sight"]
+        bad = [t for t in titles if t in hard]
+        per_day = [len([a for a in d["activities"] if a["kind"] == "sight"])
+                   for d in (plan or {}).get("days", [])]
+        ok = bool(plan) and not bad and all(n <= 3 for n in per_day)
+        return ok, (f"高强度点 {bad}" if bad else f"每日景点数 {per_day}")
+    if tid == "T19":
+        if not plan:
+            return False, "未生成方案"
+        days = plan["days"]
+        empty = [d["index"] + 1 for d in days
+                 if not any(a["kind"] == "sight" for a in d["activities"])]
+        errs = [i for i in r.get("issues", []) if i["severity"] == "error"]
+        ok = len(days) == 7 and not empty and not errs
+        return ok, f"{len(days)} 天，空天 {empty or '无'}，error {len(errs)}"
+    if tid == "T20":
+        budget = float((plan or {}).get("request", {}).get("budget", 0))
+        ok = bool(plan) and budget > 0 and ("预算" in reply)
+        return ok, f"默认预算 {budget:.0f} 元" if ok else "预算缺失且未说明"
     return False, "未定义判定"
+
+
+_STORE_SINGLETON: DataStore | None = None
+
+
+def _store() -> DataStore:
+    global _STORE_SINGLETON
+    if _STORE_SINGLETON is None:
+        _STORE_SINGLETON = DataStore()
+    return _STORE_SINGLETON
 
 
 class Evaluator:

@@ -1,0 +1,150 @@
+[
+  {
+    "poi_id": "bj_gugong",
+    "name": "故宫博物院",
+    "city": "beijing",
+    "ticket_adult": 60,
+    "ticket_child": 0,
+    "hours": [{"days": [2, 3, 4, 5, 6, 7], "open": "08:30", "close": "17:00"}],
+    "closed_days": [1],
+    "source_name": "故宫博物院官网·票务政策（在线订票页）",
+    "tier": "official",
+    "url": "https://ticket.dpm.org.cn/",
+    "fetched_at": "2026-12-01",
+    "quote": "每年4月1日至10月31日为旺季，门票60元/人；每年11月1日至次年3月31日为淡季，门票40元/人",
+    "confidence": 0.95,
+    "note": "60/40 为旺季/淡季大门票价，按旺季录入；儿童：未满18周岁中国公民免费，故 ticket_child=0（原数据 20 元实为18岁以上学生票）。开放时间：旺季入馆8:30、闭馆17:00；淡季入馆8:30、闭馆16:30。除法定节假日外全年周一全天闭馆。",
+    "extra_sources": [
+      {
+        "name": "故宫博物院官网·导览-开放时间",
+        "url": "https://www.dpm.org.cn/Visit.html",
+        "quote": "旺季 开放入馆时间：8:30 停止入馆时间：16:00 闭馆时间：17:00；淡季 闭馆时间：16:30"
+      },
+      {
+        "name": "故宫博物院官网·票务政策（优惠政策）",
+        "url": "https://ticket.dpm.org.cn/",
+        "quote": "未满18周岁的中国公民（含港澳台及获得永久居留权的外国人）免费参观"
+      }
+    ]
+  },
+  {
+    "poi_id": "bj_tiantan",
+    "name": "天坛公园",
+    "city": "beijing",
+    "ticket_adult": 34,
+    "ticket_child": 0,
+    "hours": [{"days": [1, 2, 3, 4, 5, 6, 7], "open": "06:00", "close": "22:00"}],
+    "closed_days": [],
+    "source_name": "北京旅游网（北京市文化和旅游局宣传中心）·天坛公园",
+    "tier": "government",
+    "url": "https://s.visitbeijing.com.cn/index.php/attraction/101409",
+    "fetched_at": "2026-12-01",
+    "quote": "门票：15元，优惠票：7.5元 联票：34元，优惠票：17元",
+    "confidence": 0.85,
+    "note": "34 元为旺季联票（含祈年殿/回音壁/圜丘），大门票旺季15元、淡季10元，淡季联票28元；儿童 18 周岁以下凭证免费（原数据 17 元为18岁以上学生优惠票）。公园开放：旺季6:00开园、22:00闭园，淡季6:30开园；园内景点（祈年殿等）8:00开门、逢周一关闭（法定节假日正常开放），故 closed_days 记为空但需注意景点周一闭馆。",
+    "extra_sources": [
+      {
+        "name": "北京旅游网·天坛公园（开放时间）",
+        "url": "https://s.visitbeijing.com.cn/index.php/attraction/101409",
+        "quote": "旺季：6:00开园，21:00停止入园，22:00闭园；淡季：6:30开园，21:00停止入园，22:00闭园"
+      },
+      {
+        "name": "北京旅游网·天坛公园（免费政策）",
+        "url": "https://s.visitbeijing.com.cn/index.php/attraction/101409",
+        "quote": "18周岁（不含）以下的未成年人凭有效证件实行免费；以上景点逢周一关闭(法定节假日期间正常开放)"
+      }
+    ]
+  },
+  {
+    "poi_id": "sh_shangbo",
+    "name": "上海博物馆",
+    "city": "shanghai",
+    "ticket_adult": 148,
+    "ticket_child": 74,
+    "hours": [
+      {"days": [2, 3, 4, 7], "open": "09:00", "close": "17:00"},
+      {"days": [5, 6], "open": "09:00", "close": "21:00"}
+    ],
+    "closed_days": [1],
+    "source_name": "上海博物馆（官方发布，上观号转载）·世界树之巅大展票务公告",
+    "tier": "official",
+    "url": "https://www.shobserver.com/sgh/detail?id=4080668",
+    "fetched_at": "2026-12-01",
+    "quote": "全价票 价格：148元",
+    "confidence": 0.9,
+    "note": "重要变化：2026.7.9-2027.11.14 人民广场馆仅展出“世界树之巅：美洲古代文明大展”，期间不再展出常设展，所有观众均需购票，全价票148元；6-18周岁未成年人等适用优惠票74元，6周岁及以下免票（1名成人可带2名）。12月开放：周二至周四、周日9:00-17:00（15:00停止入场），周五、周六9:00-21:00，周一闭馆（国定假日除外）。东馆常设展仍免费。",
+    "extra_sources": [
+      {
+        "name": "上海博物馆（官方发布，上观号转载）·大展票务公告",
+        "url": "https://www.shobserver.com/sgh/detail?id=4080668",
+        "quote": "优惠票 价格：74元；优惠票：6周岁（不含）以上、18周岁（含）以下的未成年人……可享受优惠票"
+      },
+      {
+        "name": "上海博物馆（官方发布，上观号转载）·12月开放时间",
+        "url": "https://www.shobserver.com/sgh/detail?id=4080668",
+        "quote": "2026年12月1日—2026年12月31日 每周二至周四、周日9:00—17:00（15:00停止入场）每周五、周六9:00—21:00（19:00停止入场）每周一闭馆"
+      },
+      {
+        "name": "上海博物馆官网·人民广场馆开放信息",
+        "url": "https://www.shanghaimuseum.net/mu/frontend/pg/service/visit-west",
+        "quote": "9:00-17:00，15:00后停止入场。除国定节假日外，周一闭馆"
+      }
+    ]
+  },
+  {
+    "poi_id": "sh_disney",
+    "name": "上海迪士尼乐园",
+    "city": "shanghai",
+    "ticket_adult": 475,
+    "ticket_child": 356,
+    "hours": [{"days": [1, 2, 3, 4, 5, 6, 7], "open": "08:30", "close": "20:30"}],
+    "closed_days": [],
+    "source_name": "光明网（引上海迪士尼官方公告）",
+    "tier": "media",
+    "url": "https://m.gmw.cn/toutiao/2025-08/25/content_1304123242.htm",
+    "fetched_at": "2026-12-01",
+    "quote": "基础票价和最高票价均保持不变，仍分别为475元人民币和799元人民币",
+    "confidence": 0.8,
+    "note": "迪士尼为动态日历票价：475元为常规日最低标准票（12-64周岁），最高799元；儿童（3-11周岁）约为标准票七五折，常规日356元，其他档位404-599元不等，需按出行日期查官方价格日历。当日（2026-12-01）乐园运营时间以官网为准：8:30-20:30，每日时间会调整，无闭园日。",
+    "extra_sources": [
+      {
+        "name": "上海本地宝·上海迪士尼门票价格（2026年8月更新）",
+        "url": "https://sh.bendibao.com/tour/jd/2026812/308356.shtm",
+        "quote": "常规日：标准票（12-64周岁）475元，儿童票（3-11周岁/1.0-1.4米）356元"
+      },
+      {
+        "name": "上海迪士尼度假区官网·上海迪士尼乐园",
+        "url": "https://www.shanghaidisneyresort.com/zh-cn/experience/theme-park/theme-park",
+        "quote": "今日开放时间: 8:30 至 20:30"
+      }
+    ]
+  },
+  {
+    "poi_id": "hz_xihu",
+    "name": "西湖",
+    "city": "hangzhou",
+    "ticket_adult": 0,
+    "ticket_child": 0,
+    "hours": [{"days": [1, 2, 3, 4, 5, 6, 7], "open": "00:00", "close": "23:59"}],
+    "closed_days": [],
+    "source_name": "杭州网（浙江日报）·西湖还湖于民报道",
+    "tier": "media",
+    "url": "https://hznews.hangzhou.com.cn/chengshi/content/2026-04/17/content_9207826.htm",
+    "fetched_at": "2026-12-01",
+    "quote": "2003年，西湖环湖以内所有公园全部免费、昼夜开放。推倒围墙，还湖于民，西湖景区成为全国第一个不收门票的5A级风景区。",
+    "confidence": 0.85,
+    "note": "西湖本体（环湖公园、苏堤白堤、断桥等）免费且昼夜开放，ticket 记 0。但西湖风景名胜区内有独立收费景点，需另行购票：雷峰塔40元、三潭印月（小瀛洲）20元、岳王庙25元、郭庄10元、六和塔门票20元+登塔10元、城隍阁30元、杭州动物园20元、云栖竹径8元等；灵隐飞来峰景区自2025年12月1日起免票（需线上预约），灵隐寺寺院门票另计。",
+    "extra_sources": [
+      {
+        "name": "杭州市园林文物局·杭州市收费公园名录及开放信息公示（2026-05-15）",
+        "url": "https://www.hangzhou.gov.cn/col/col1229063429/art/2026/art_07da041e962341a1b8cc75903ea05a9c.html",
+        "quote": "雷峰塔景区 40元；三潭印月 20元；岳王庙 25元；云栖竹径 8元；杭州动物园 20元"
+      },
+      {
+        "name": "杭州网（浙江日报）·灵隐飞来峰免票",
+        "url": "https://hznews.hangzhou.com.cn/chengshi/content/2026-04/17/content_9207826.htm",
+        "quote": "去年12月1日起，西湖最受欢迎的景点之一——灵隐飞来峰景区免票开放，游客通过线上预约就能免费游览。"
+      }
+    ]
+  }
+]

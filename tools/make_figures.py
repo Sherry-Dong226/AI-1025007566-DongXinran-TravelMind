@@ -180,7 +180,7 @@ def fig_eval():
     W, H = 1500, 680
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
-    text(d, (60, 40), "14 条用例与留一法意图识别", size=32, bold=True)
+    text(d, (60, 40), f"{m['cases']} 条用例与留一法意图识别", size=32, bold=True)
     text(d, (60, 86), f"平均响应 {m['avg_latency_ms']:.0f} ms，P90 {m['p90_latency_ms']:.0f} ms；重规划平均改动 {m['avg_diff_when_replan']:.1f} 处", size=18, fill=SUB)
 
     items = [

@@ -92,7 +92,10 @@ function renderView() {
   if (!d || !d.plan) { renderEmpty(); return; }
   const fn = { plan: renderPlan, budget: renderBudget, prov: renderProv, diff: renderDiff, trace: renderTrace }[STATE.tab];
   $("#view").innerHTML = fn(d);
-  if (STATE.tab === "plan") drawMap(d);
+  if (STATE.tab === "plan") {
+    drawMaps(d);
+    $$("[data-export]").forEach((b) => { b.onclick = () => exportFile(b.dataset.export); });
+  }
 }
 
 /* ------------------------------- 行程单 ------------------------------- */
@@ -109,8 +112,32 @@ function renderPlan(d) {
   ];
   return `
   <div class="kpis">${kpis.map(([k, v]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
-  <div class="mapwrap"><svg id="map" viewBox="0 0 1000 360"></svg></div>
+  <div class="exportbar">
+    <button class="mini" data-export="ics">导出日历 .ics</button>
+    <button class="mini" data-export="md">导出行程单 .md</button>
+    <button class="mini" data-export="checklist">行前清单 .md</button>
+    <span class="hint">.ics 可直接导入手机日历；.md 发给同行人就能看</span>
+  </div>
+  <div id="maps"></div>
   <div class="days">${p.days.map((day, i) => renderDay(day, i)).join("")}</div>`;
+}
+
+async function exportFile(fmt) {
+  const plan = STATE.result && STATE.result.plan;
+  if (!plan) return;
+  const res = await fetch("/api/export", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fmt, plan }),
+  });
+  const text = await res.text();
+  const blob = new Blob([text], { type: fmt === "ics" ? "text/calendar;charset=utf-8" : "text/markdown;charset=utf-8" });
+  const req = plan.request || {};
+  const cityName = (META.cities.find((c) => c.code === req.city) || {}).name || "行程";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `行知_${cityName}_${req.start_date || ""}.${fmt === "ics" ? "ics" : "md"}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function renderDay(day, i) {
@@ -147,19 +174,34 @@ function renderDay(day, i) {
 }
 
 /* --------------------------------- 地图 --------------------------------- */
-function drawMap(d) {
-  const svg = $("#map");
-  if (!svg) return;
+// 多城联游时每城单独一张图：两簇点硬挤在一张图上，标签会糊成一团
+function drawMaps(d) {
+  const host = $("#maps");
+  if (!host) return;
   const geo = d.geo || {};
-  const plan = d.plan;
-  const W = 1000, H = 320;
-  const padL = 64, padR = 148, padT = 30, padB = 30;
-  const pts = [];
-  plan.days.forEach((day, di) => day.activities.forEach((a) => {
-    if (a.kind === "sight" && geo[a.poi_id]) pts.push({ ...geo[a.poi_id], day: di });
+  const groups = new Map();
+  (d.plan.days || []).forEach((day, di) => day.activities.forEach((a) => {
+    if (a.kind !== "sight" || !geo[a.poi_id]) return;
+    const g = geo[a.poi_id];
+    const key = g.city || "__one__";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...g, day: di });
   }));
-  if (!pts.length) { svg.innerHTML = ""; return; }
-  const center = geo["__center__"] || pts[0];
+  host.innerHTML = "";
+  const cityName = (code) => (META.cities.find((c) => c.code === code) || {}).name || "";
+  for (const [code, pts] of groups.entries()) {
+    const wrap = document.createElement("div");
+    wrap.className = "mapwrap";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    wrap.appendChild(svg);
+    host.appendChild(wrap);
+    drawCityMap(svg, pts, groups.size > 1 ? cityName(code) : cityName(code));
+  }
+}
+
+function drawCityMap(svg, pts, cityLabel) {
+  const W = 1000, H = 300;
+  const padL = 64, padR = 148, padT = 34, padB = 30;
   const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
   const minLat = Math.min(...lats), maxLat = Math.max(...lats);
   const minLon = Math.min(...lons), maxLon = Math.max(...lons);
@@ -174,54 +216,49 @@ function drawMap(d) {
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e6efec" stroke-width="1"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="#f5faf9"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`;
 
-  plan.days.forEach((day, di) => {
-    const seg = day.activities.filter((a) => a.kind === "sight" && geo[a.poi_id]).map((a) => geo[a.poi_id]);
+  const days = [...new Set(pts.map((p) => p.day))].sort((a, b) => a - b);
+  days.forEach((di) => {
+    const seg = pts.filter((p) => p.day === di);
     if (seg.length < 2) return;
     const dpath = seg.map((p, i) => `${i ? "L" : "M"}${x(p.lon).toFixed(1)},${y(p.lat).toFixed(1)}`).join(" ");
     g += `<path d="${dpath}" fill="none" stroke="${DAY_COLORS[di % 5]}" stroke-width="2.2"
             stroke-dasharray="6 5" opacity=".7" stroke-linejoin="round"/>`;
   });
 
-  // 标记 + 防重叠标签（尝试右/左/上/下四个位置）
   const boxes = [];
   const hit = (b) => boxes.some((o) => !(b.x2 < o.x1 || b.x1 > o.x2 || b.y2 < o.y1 || b.y1 > o.y2));
-  let seq = 0;
-  plan.days.forEach((day, di) => {
-    day.activities.filter((a) => a.kind === "sight" && geo[a.poi_id]).forEach((a) => {
-      const p = geo[a.poi_id];
-      const cx = x(p.lon), cy = y(p.lat);
-      seq += 1;
-      const color = DAY_COLORS[di % 5];
-      const text = p.name.length > 9 ? p.name.slice(0, 9) + "…" : p.name;
-      const w = text.length * 12 + 6, hgt = 15;
-      const cands = [
-        { tx: cx + 16, ty: cy + 4, b: { x1: cx + 14, x2: cx + 16 + w, y1: cy - 10, y2: cy + 8 } },
-        { tx: cx - 16 - w, ty: cy + 4, b: { x1: cx - 18 - w, x2: cx - 14, y1: cy - 10, y2: cy + 8 } },
-        { tx: cx - w / 2, ty: cy - 18, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy - 30, y2: cy - 12 } },
-        { tx: cx - w / 2, ty: cy + 26, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy + 18, y2: cy + 32 } },
-      ];
-      const pick = cands.find((c) => !hit(c.b)) || cands[3];
-      boxes.push(pick.b);
-      boxes.push({ x1: cx - 11, x2: cx + 11, y1: cy - 11, y2: cy + 11 });
-      g += `<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="${color}" stroke-width="2.4"/>
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${seq}</text>
-            <text x="${pick.tx}" y="${pick.ty}" font-size="11.5" fill="#1f3d38"
-                  paint-order="stroke" stroke="#f5faf9" stroke-width="3.2" stroke-linejoin="round">${esc(text)}</text>`;
-    });
+  pts.forEach((p, i) => {
+    const cx = x(p.lon), cy = y(p.lat);
+    const color = DAY_COLORS[p.day % 5];
+    const text = p.name.length > 10 ? p.name.slice(0, 10) + "…" : p.name;
+    const w = text.length * 12 + 6;
+    const cands = [
+      { tx: cx + 16, ty: cy + 4, b: { x1: cx + 14, x2: cx + 16 + w, y1: cy - 10, y2: cy + 8 } },
+      { tx: cx - 16 - w, ty: cy + 4, b: { x1: cx - 18 - w, x2: cx - 14, y1: cy - 10, y2: cy + 8 } },
+      { tx: cx - w / 2, ty: cy - 18, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy - 30, y2: cy - 12 } },
+      { tx: cx - w / 2, ty: cy + 26, b: { x1: cx - w / 2 - 4, x2: cx + w / 2 + 4, y1: cy + 18, y2: cy + 32 } },
+    ];
+    const pick = cands.find((c) => !hit(c.b)) || cands[3];
+    boxes.push(pick.b);
+    boxes.push({ x1: cx - 11, x2: cx + 11, y1: cy - 11, y2: cy + 11 });
+    g += `<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="${color}" stroke-width="2.4"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${i + 1}</text>
+          <text x="${pick.tx}" y="${pick.ty}" font-size="11.5" fill="#1f3d38"
+                paint-order="stroke" stroke="#f5faf9" stroke-width="3.2" stroke-linejoin="round">${esc(text)}</text>`;
   });
 
-  g += `<text x="${padL - 24}" y="20" font-size="11.5" fill="#6b807c">${esc(center.name || "")} · 路线示意（非导航地图，坐标为人工整理 ±500m）</text>`;
-  plan.days.forEach((day, di) => {
-    const lx = W - 104, ly = 46 + di * 20;
+  g += `<text x="${padL - 24}" y="20" font-size="11.5" fill="#6b807c">${esc(cityLabel)} · 路线示意（非导航地图，坐标为人工整理 ±500m）</text>`;
+  days.forEach((di, k) => {
+    const lx = W - 104, ly = 46 + k * 20;
     g += `<rect x="${lx}" y="${ly - 7}" width="14" height="3" rx="1.5" fill="${DAY_COLORS[di % 5]}"/>
           <text x="${lx + 20}" y="${ly - 1}" font-size="11" fill="#3f5c57">Day ${di + 1}</text>`;
   });
-  // 比例尺
   const kmPerPx = 111 / scale * 0.98;
   const barPx = Math.min(160, Math.max(50, 10 / kmPerPx));
-  g += `<line x1="${padL - 24}" y1="${H - 18}" x2="${padL - 24 + barPx}" y2="${H - 18}" stroke="#8aa19c" stroke-width="2"/>
-        <text x="${padL - 24}" y="${H - 24}" font-size="10.5" fill="#8aa19c">${(barPx * kmPerPx).toFixed(0)} km</text>`;
+  g += `<line x1="${padL - 24}" y1="${H - 16}" x2="${padL - 24 + barPx}" y2="${H - 16}" stroke="#8aa19c" stroke-width="2"/>
+        <text x="${padL - 24}" y="${H - 22}" font-size="10.5" fill="#8aa19c">${(barPx * kmPerPx).toFixed(0)} km</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.width = "100%";
   svg.innerHTML = g;
 }
 

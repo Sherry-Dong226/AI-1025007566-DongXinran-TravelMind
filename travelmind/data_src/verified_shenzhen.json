@@ -1,0 +1,106 @@
+[
+  {
+    "poi_id": "hlg",
+    "name": "深圳欢乐谷",
+    "ticket_adult": 228,
+    "ticket_child": 130,
+    "hours": [
+      {"days": [1, 2, 3, 4, 5], "open": "10:00", "close": "19:00"},
+      {"days": [6, 7], "open": "10:00", "close": "20:00"}
+    ],
+    "closed_days": [],
+    "source_name": "去哪儿网门票（深圳欢乐谷）",
+    "tier": "scenic",
+    "url": "https://touch.piao.qunar.com/touch/detail_10462.html",
+    "fetched_at": "2026-12-01",
+    "quote": "陆公园全天门票成人票 ¥228；优待票（儿童/长者）¥130",
+    "confidence": 0.62,
+    "note": "票价为平台实时售价（非官网挂牌价）：成人票 ¥228、儿童/长者优待票 ¥130。开放时间取自携程景点页当日公告：11月23日-12月11日 周一至周五 10:00-19:00、周六至周日 10:00-20:00（URL: https://you.ctrip.com/sight/shenzhen26/13720.html）；官网 happyvalley.cn 仅有导航与购票入口，未公示票价。"
+  },
+  {
+    "poi_id": "szbwg",
+    "name": "深圳博物馆·历史民俗馆",
+    "ticket_adult": 0,
+    "ticket_child": 0,
+    "hours": [
+      {"days": [2, 3, 4, 5, 6, 7], "open": "10:00", "close": "18:00"}
+    ],
+    "closed_days": [1],
+    "source_name": "深圳本地宝（景点宝）",
+    "tier": "museum",
+    "url": "https://m.bendibao.com/tour/jingdianbao/?type1=free",
+    "fetched_at": "2026-12-01",
+    "quote": "深圳博物馆 免费免预约；每周二至周日10:00-18:00(17:30停止入场，周一闭馆)",
+    "confidence": 0.7,
+    "note": "免费（无成人/儿童票概念，故均记 0）。时间存在来源差异：深圳市文化广电旅游体育局《博物馆一览表》（2026-01-28）记“深圳博物馆历史民俗馆 9:00—18:00，周一闭馆”，本地宝（更新 2026.08.13）记 10:00-18:00 并注明暑期 7/1-8/31 为 9:00-21:00；此处按更新更近的本地宝取值，置信度下调。"
+  },
+  {
+    "poi_id": "szbay",
+    "name": "深圳湾公园",
+    "ticket_adult": 0,
+    "ticket_child": 0,
+    "hours": [
+      {"days": [1, 2, 3, 4, 5, 6, 7], "open": "06:00", "close": "23:00"}
+    ],
+    "closed_days": [],
+    "source_name": "深圳市城市管理和综合执法局 / 深圳本地宝",
+    "tier": "park",
+    "url": "https://cgj.sz.gov.cn/gkmlpt/content/12/12196/mpost_12196342.html",
+    "fetched_at": "2026-12-01",
+    "quote": "公园总面积约128.74公顷，沿海岸线长约13公里，有14个主题园。公园开放时间：6:00-23:00。",
+    "confidence": 0.8,
+    "note": "开放时间为深圳市城市管理和综合执法局官方答复（2025-05-27）。免费依据：本地宝景点宝“免费景区”列表标注深圳湾公园“免费免预约/全年 06:00-23:00开放”（URL: https://m.bendibao.com/tour/jingdianbao/?type1=free）；官网页面未直接出现“免费”二字，故票价置信度略低于开放时间。"
+  },
+  {
+    "poi_id": "dapeng",
+    "name": "大鹏所城",
+    "ticket_adult": 0,
+    "ticket_child": 0,
+    "hours": [
+      {"days": [1, 2, 3, 4, 5, 6, 7], "open": "00:00", "close": "24:00"}
+    ],
+    "closed_days": [],
+    "source_name": "深圳本地宝",
+    "tier": "heritage",
+    "url": "https://m.bendibao.com/show1000776.html",
+    "fetched_at": "2026-12-01",
+    "quote": "开放时间：全天开放；门票价格：大鹏所城入园门票：免费；无需预约",
+    "confidence": 0.8,
+    "note": "古城街区免费、全天开放；同页注明“部分景点（如大鹏博物馆等）可能单独收费，以现场公示为准”，故城内单馆门票未计入。"
+  },
+  {
+    "poi_id": "octeast",
+    "name": "东部华侨城·大侠谷",
+    "ticket_adult": null,
+    "ticket_child": null,
+    "hours": [
+      {"days": [1, 2, 3, 4, 5], "open": "09:30", "close": "18:00"},
+      {"days": [6, 7], "open": "09:00", "close": "18:00"}
+    ],
+    "closed_days": [],
+    "source_name": "去哪儿网门票（东部华侨城）",
+    "tier": "scenic",
+    "url": "http://piao.qunar.com/ticket/detaillight_5408.html",
+    "fetched_at": "2026-12-01",
+    "quote": "周一至周五 09:30-18:00开园（17:00停止入园）；周六至周日 09:00-18:00",
+    "confidence": 0.35,
+    "note": "票价未获取到：该页显示“暂无报价”，在售产品仅森林小火车等单项，未见大侠谷成人/儿童门票挂牌价；同程、欣欣等页仅见“大侠谷+茶溪谷二日游套票 市场价230元”，并非大侠谷单园票价，故不填。开放时间同时被欣欣旅游“09:30-17:30，周末及法定节假日提前半小时开园”部分印证，但两处关园时间不一致（17:30 vs 18:00），仅开放时间可核验。"
+  },
+  {
+    "poi_id": "zoo",
+    "name": "深圳野生动物园",
+    "ticket_adult": 199,
+    "ticket_child": 140,
+    "hours": [
+      {"days": [1, 2, 3, 4, 5, 6, 7], "open": "09:30", "close": "18:00"}
+    ],
+    "closed_days": [],
+    "source_name": "去哪儿网门票（深圳野生动物园）",
+    "tier": "scenic",
+    "url": "https://touch.piao.qunar.com/touch/detail_35503.html",
+    "fetched_at": "2026-12-01",
+    "quote": "深圳野生动物园门票成人票 ¥199起；门票儿童票 ¥140起",
+    "confidence": 0.65,
+    "note": "儿童票 140 元与官网《优惠信息》一致（“身高1.2-1.5米(含1.5米)的儿童可购买儿童票，票价：140元/张”，URL: https://www.szzoo.net/channels/3684.html）；官网未公示成人挂牌价，199 元为平台“成人票-标准价”实时报价。营业时间取自官网《营业时间》页“开园时间：09:30 闭园时间：18:00”（URL: https://www.szzoo.net/channels/3685.html）。"
+  }
+]

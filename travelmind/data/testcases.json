@@ -113,5 +113,53 @@
     "severity": "normal",
     "input": "仙湖植物园门票多少钱，几点开门",
     "expect": "返回带来源与获取时间的票价/时间，并标注核验状态"
+  },
+  {
+    "id": "T15",
+    "name": "双城联游",
+    "intent": "generate",
+    "severity": "normal",
+    "input": "先去广州玩两天再去深圳玩两天，两个人，预算6000，喜欢美食和摄影",
+    "expect": "生成4天行程，前2天在广州、后2天在深圳，含跨城大交通"
+  },
+  {
+    "id": "T16",
+    "name": "行程导出",
+    "intent": "generate",
+    "severity": "normal",
+    "input": "12月5日到7日两个人去深圳玩3天，预算6000，喜欢摄影",
+    "expect": "ics / md / checklist 三种格式都能生成，且 ics 含全部日程事件"
+  },
+  {
+    "id": "T17",
+    "name": "闭馆日与必去点冲突",
+    "intent": "generate",
+    "severity": "boundary",
+    "input": "12月7日周一去深圳，2天，必去深圳博物馆，预算5000，两个人",
+    "expect": "周一不排博物馆，把必去点改到可行的日期并说明原因"
+  },
+  {
+    "id": "T18",
+    "name": "老人同行·强度约束",
+    "intent": "generate",
+    "severity": "boundary",
+    "input": "带爸妈去深圳玩3天，预算7000，别安排爬山，节奏慢一点",
+    "expect": "不安排高强度点位（stamina≥4），单日景点数不超过3"
+  },
+  {
+    "id": "T19",
+    "name": "超长行程·7天",
+    "intent": "generate",
+    "severity": "boundary",
+    "input": "深圳7天，两个人，预算12000，喜欢自然和美食",
+    "expect": "生成7天行程，每天都至少1个景点，无 error 级问题"
+  },
+  {
+    "id": "T20",
+    "name": "未给预算",
+    "intent": "generate",
+    "severity": "boundary",
+    "input": "1月10日到12日两个人去北京，看博物馆和历史古迹",
+    "expect": "按默认预算生成方案，并在回复中说明预算为估算值"
   }
 ]

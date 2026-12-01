@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .agent import TravelAgent
 from .data_loader import DataStore
+from .export import plan_from_dict, to_checklist, to_ics, to_markdown
 from .tools import ToolRegistry
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -36,6 +37,9 @@ DEMOS = {
     ],
     "multi": [
         "12月12日到14日带爸妈去杭州玩3天，预算9000，喜欢人文和自然，节奏慢一点",
+    ],
+    "multi2": [
+        "先去广州玩两天再去深圳玩两天，两个人，预算6000，喜欢美食和摄影",
     ],
     "beijing": [
         "1月10日到12日两个人去北京玩3天，预算7000，想看历史古迹和博物馆",
@@ -112,6 +116,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
             payload = {}
+        if u.path.startswith("/api/export"):
+            self._export(payload)
+            return
         if u.path.startswith("/api/chat") or u.path.startswith("/api/replan"):
             text = (payload.get("text") or "").strip()
             if not text:
@@ -120,6 +127,23 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self._run([text]))
         else:
             self._json({"error": "unknown endpoint"}, 404)
+
+    def _export(self, payload: dict) -> None:
+        fmt = (payload.get("fmt") or "ics").lower()
+        try:
+            plan = plan_from_dict(payload.get("plan") or {})
+        except Exception as exc:                       # 前端传坏数据时不崩服务
+            self._json({"error": f"plan 解析失败：{exc}"}, 400)
+            return
+        fn = {"ics": to_ics, "md": to_markdown, "checklist": to_checklist}.get(fmt, to_ics)
+        body = fn(plan).encode("utf-8")
+        ext = "ics" if fmt == "ics" else "md"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Disposition", f"attachment; filename=itinerary.{ext}")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     @staticmethod
     def _run(steps: list[str]) -> dict:
@@ -142,10 +166,19 @@ class Handler(BaseHTTPRequestHandler):
                         p = _STORE.by_id(a["poi_id"])
                         if p:
                             geo[p.id] = {"lat": p.lat, "lon": p.lon, "name": p.name,
-                                         "district": p.district, "ticket": p.ticket_adult}
+                                         "district": p.district, "ticket": p.ticket_adult,
+                                         "city": p.city}
             city = _STORE.city(plan["request"]["city"])
             if city:
                 geo["__center__"] = {"lat": city.lat, "lon": city.lon, "name": city.name}
+            # 多城联游：把每座城市的中心也给前端，用来画城市标注
+            centers = []
+            for seg in (plan.get("metrics", {}).get("segments") or []):
+                c = _STORE.city(seg.get("city", ""))
+                if c:
+                    centers.append({"name": c.name, "lat": c.lat, "lon": c.lon})
+            if len(centers) >= 2:
+                geo["__centers__"] = centers
         out["geo"] = geo
         return out
 

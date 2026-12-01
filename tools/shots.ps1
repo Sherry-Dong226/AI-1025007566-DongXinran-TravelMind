@@ -15,7 +15,8 @@ $jobs = @(
   @{ name = "ui_budget_cut";   url = "http://127.0.0.1:8765/?demo=budget&tab=diff";      size = "1600,1250" },
   @{ name = "ui_beijing";      url = "http://127.0.0.1:8765/?demo=beijing";              size = "1600,1580" },
   @{ name = "ui_hangzhou";     url = "http://127.0.0.1:8765/?demo=multi";                size = "1600,1580" },
-  @{ name = "ui_trace";        url = "http://127.0.0.1:8765/?demo=family&tab=trace";     size = "1600,1250" }
+  @{ name = "ui_trace";        url = "http://127.0.0.1:8765/?demo=family&tab=trace";     size = "1600,1250" },
+  @{ name = "ui_multi2";       url = "http://127.0.0.1:8765/?demo=multi2";              size = "1600,1700" }
 )
 
 foreach ($j in $jobs) {

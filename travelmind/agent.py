@@ -20,7 +20,7 @@ from . import validator
 from .data_loader import DataStore
 from .models import DayPlan, Issue, Plan, TripRequest
 from .nlu import NLU, ParseResult
-from .solver import SolveOptions, solve, min_cost_estimate
+from .solver import SolveOptions, solve, solve_multi, min_cost_estimate
 from .tools import ToolRegistry
 
 REFUSAL_TEXT = {
@@ -81,12 +81,20 @@ class TravelAgent:
 
     # ------------------------------------------------------------------ 生成
     def _finalize_request(self, req: TripRequest) -> TripRequest:
+        # 多城联游：清洗城市序列，单城时退回普通模式
+        req.cities = [c for c in (getattr(req, "cities", None) or []) if c in self.store.cities]
+        if len(req.cities) == 1:
+            req.cities = []
+        if req.cities:
+            req.city = req.cities[0]
         if not req.city or req.city not in self.store.cities:
             req.city = "shenzhen"
         city = self.store.cities[req.city]
         req.origin = city.default_hub
         if req.days < 1:
             req.days = 3
+        if req.cities and len(req.cities) > req.days:
+            req.cities = req.cities[:req.days]
         if req.budget <= 0:
             req.budget = 1200.0 * req.days * req.party_size()
         if not req.prefs:
@@ -120,7 +128,7 @@ class TravelAgent:
 
     def _solve_with_reflection(self, req: TripRequest, opts: SolveOptions, max_rounds: int = 2) -> tuple[Plan, int]:
         """反思循环：错误级校验不通过 → 换酒店/换景点 → 重排。"""
-        plan = solve(req, self.store, opts)
+        plan = solve_multi(req, self.store, opts)
         rounds = 0
         for _ in range(max_rounds):
             issues = validator.validate(plan, self.store)
@@ -160,7 +168,7 @@ class TravelAgent:
                         for p in self.store.pois_of(req.city):
                             if p.name == m.group(1):
                                 opts.exclude_pois.add(p.id)
-            plan = solve(req, self.store, opts)
+            plan = solve_multi(req, self.store, opts)
         plan.metrics["reflection_rounds"] = rounds
         return plan, rounds
 
@@ -301,7 +309,8 @@ class TravelAgent:
 
     def _narrative(self, plan: Plan, summary: dict) -> list[str]:
         req = plan.request
-        city = self.store.cities[req.city].name
+        city = ("→".join(self.store.cities[c].name for c in req.cities) if getattr(req, "cities", None)
+                else self.store.cities[req.city].name)
         n = plan.poi_count
         first = (f"已按「{'/'.join(req.prefs)}」偏好生成{city}{req.days}日行程：{n} 个景点，"
                  f"预计总花费 {plan.total_cost:.0f} 元（预算 {req.budget:.0f} 元，"

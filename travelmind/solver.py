@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 import random
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from itertools import permutations
 from typing import Optional
@@ -348,8 +348,13 @@ def simulate_day(
         start = max(arrive, win[0])
         limit = min(win[1], end_limit)
         # 夜景类点位：只在"摄影/夜景"偏好下才强制安排在 17:30 之后
+        # 夜景推移只对"当天最后一个点"生效，且空档不超过两小时——
+        # 否则会出现"下午三点就到了、等到六点才上楼"的干等。
         if (("夜景" in req.prefs or "摄影" in req.prefs) and "夜景" in p.tags
-                and start < 17 * 60 + 30 and 17 * 60 + 30 + p.duration_min <= limit):
+                and k == len(ordered) - 1
+                and start < 17 * 60 + 30
+                and (17 * 60 + 30 - start) <= 120
+                and 17 * 60 + 30 + p.duration_min <= limit):
             start = 17 * 60 + 30
         if start + p.duration_min > limit:
             slack = limit - start
@@ -429,7 +434,7 @@ def build_budget(
         lo, hi = inter.price_low * party, inter.price_high * party
         lines.append(BudgetLine("大交通", f"{inter.mode} 往返（{party}人）", round((lo + hi) / 2 * 2, 0),
                                 f"单程 {lo:.0f}–{hi:.0f} 元/人 × 2 程", "≈ 估算"))
-    nights = max(0, req.days - 1)
+    nights = max(0, req.days - 1) + int(getattr(req, "extra_nights", 0) or 0)
     if hotel and nights:
         rooms = math.ceil(party / 2)
         amt = hotel["price"] * nights * rooms
@@ -681,6 +686,94 @@ def solve(
         version=1,
     )
     plan.provenance_report = metrics["provenance"]
+    return plan
+
+
+def solve_multi(req: TripRequest, store: DataStore, opts: Optional[SolveOptions] = None) -> Plan:
+    """多城联游：按天数切段，每段单独求解，再拼成一张联程行程单。
+
+    跨城日的大交通由第二段的 origin_city 自动带出（A→B 的高铁/航班区间），
+    第一天与最后一天仍按出发地往返计算。
+    """
+    cities = [c for c in (getattr(req, "cities", None) or []) if c in store.cities]
+    if len(cities) <= 1:
+        return solve(req, store, opts)
+
+    n = min(len(cities), max(1, req.days))
+    cities = cities[:n]
+    cd = list(getattr(req, "city_days", None) or [])
+    if len(cd) >= n and sum(cd[:n]) == req.days:
+        alloc = cd[:n]
+    else:
+        base, extra = divmod(req.days, n)
+        alloc = [base + (1 if i < extra else 0) for i in range(n)]
+    opts = opts or SolveOptions()
+
+    plans: list[Plan] = []
+    offset = 0
+    prev_city = req.origin_city or cities[0]
+    for i, (code, dcount) in enumerate(zip(cities, alloc)):
+        sub = replace(req, city=code, cities=[], days=dcount,
+                      start_date=req.start_date + timedelta(days=offset),
+                      origin_city=prev_city, extra_nights=1 if i < n - 1 else 0)
+        sub.must_go = [m for m in req.must_go if _match_poi(store.pois_of(code), m)]
+        sub_opts = SolveOptions(weather_snapshot=opts.weather_snapshot,
+                                weather_overrides=dict(opts.weather_overrides or {}),
+                                exclude_pois=set(opts.exclude_pois or set()),
+                                force_include=list(opts.force_include or []),
+                                budget_override=opts.budget_override,
+                                frozen={}, seed=opts.seed)
+        plans.append(solve(sub, store, sub_opts))
+        offset += dcount
+        prev_city = code
+
+    days: list[DayPlan] = []
+    budget: list[BudgetLine] = []
+    issues: list[Issue] = []
+    trace: list[dict] = []
+    for idx, p in enumerate(plans):
+        seg_offset = sum(len(q.days) for q in plans[:idx])
+        for dp in p.days:
+            dp.index = len(days)
+            days.append(dp)
+        budget.extend(p.budget)
+        for it in p.issues:
+            if it.rule == "R4":
+                continue          # 分段预算不参与全局判定
+            if it.day is not None:
+                it.day += seg_offset
+            issues.append(it)
+        trace.append({"step": "segment", "detail":
+                      f"第 {idx + 1} 段：{store.cities[p.request.city].name} {p.request.days} 天"})
+        trace.extend(p.trace)
+
+    total = sum(b.amount for b in budget)
+    if total > req.budget:
+        issues.append(Issue("R4", "error",
+                            f"预算超支 {total - req.budget:.0f} 元（合计 {total:.0f} / 上限 {req.budget:.0f}）",
+                            fix="替换高价门票、减少 1 晚住宿或改用高铁二等座"))
+    else:
+        issues.append(Issue("R4", "info", f"预算结余 {req.budget - total:.0f} 元"))
+
+    prov = provenance_summary(days, store)
+    metrics = {
+        "poi_count": sum(1 for d in days for a in d.activities if a.kind == "sight"),
+        "active_minutes": sum(d.active_min for d in days),
+        "travel_minutes": sum(d.travel_min for d in days),
+        "total_cost": round(total, 1),
+        "budget": req.budget,
+        "budget_use": round(total / req.budget, 3) if req.budget else 0,
+        "route_km": {},
+        "solver_ms": round(sum(p.metrics.get("solver_ms", 0) for p in plans), 1),
+        "csp_nodes": sum(p.metrics.get("csp_nodes", 0) for p in plans),
+        "provenance": prov,
+        "segments": [{"city": p.request.city, "days": p.request.days} for p in plans],
+    }
+    name = "→".join(store.cities[c].name for c in cities)
+    plan = Plan(request=req, days=days, budget=budget, issues=issues, trace=trace,
+                metrics=metrics, title=f"{name} {req.days}日联游（{'/'.join(req.prefs) or '综合'}）",
+                version=1)
+    plan.provenance_report = prov
     return plan
 
 

@@ -50,11 +50,14 @@ def geo_of(plan: dict) -> dict:
             pts.setdefault(p.city, []).append(
                 {"id": pid, "name": p.name, "lat": p.lat, "lon": p.lon, "day": d["index"]})
     centers = {}
-    for code in pts:
+    index = {}
+    for code, arr in pts.items():
         c = store.city(code)
         if c:
             centers[code] = {"name": c.name, "lat": c.lat, "lon": c.lon}
-    return {"points": pts, "centers": centers}
+        for p in arr:
+            index[p["id"]] = {"name": p["name"], "lat": p["lat"], "lon": p["lon"]}
+    return {"points": pts, "centers": centers, "index": index}
 
 
 def main() -> None:
@@ -147,6 +150,15 @@ const DAY_COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#9d174d", "#4d7c0f"];
 const fmt = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("zh-CN", {maximumFractionDigits: 0}));
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// 高德 URI API：不需要 Key，点开就唤起 App / 网页地图
+const amapMarker = (p) => `https://uri.amap.com/marker?position=${p.lon.toFixed(6)},${p.lat.toFixed(6)}&name=${encodeURIComponent(p.name)}&coordinate=gaode&callnative=1&src=travelmind`;
+const amapNav = (a, b) => `https://uri.amap.com/navigation?from=${a.lon.toFixed(6)},${a.lat.toFixed(6)},${encodeURIComponent(a.name)}&to=${b.lon.toFixed(6)},${b.lat.toFixed(6)},${encodeURIComponent(b.name)}&mode=car&policy=1&coordinate=gaode&callnative=1&src=travelmind`;
+const amapRoute = (pts) => {
+  if (pts.length < 2) return amapMarker(pts[0]);
+  const via = pts.slice(1, -1).map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
+  const a = pts[0], b = pts[pts.length - 1];
+  return `https://uri.amap.com/navigation?from=${a.lon.toFixed(6)},${a.lat.toFixed(6)},${encodeURIComponent(a.name)}&to=${b.lon.toFixed(6)},${b.lat.toFixed(6)},${encodeURIComponent(b.name)}${via ? `&via=${via}` : ""}&mode=car&policy=1&coordinate=gaode&callnative=1&src=travelmind`;
+};
 
 let CUR = DATA.scenarios[0], TAB = "plan";
 
@@ -206,23 +218,35 @@ function renderPlan(p) {
 
 function renderDay(day, i) {
   const acts = day.activities || [], w = day.weather || {};
+  const idx = (CUR.geo && CUR.geo.index) || {};
   const cost = acts.reduce((s, a) => s + (a.cost || 0), 0);
+  let prev = null;
   const rows = acts.map((a) => {
     const tags = [];
+    const poi = a.kind === "sight" ? idx[a.poi_id] : null;
     if (a.kind === "sight") {
       if (a.flag) tags.push(`<span class="tag warn">${esc(a.flag)}</span>`);
       if (a.cost === 0) tags.push(`<span class="tag free">免费</span>`);
+    }
+    let nav = "";
+    if (poi) {
+      nav = prev ? `<a class="navlink" target="_blank" href="${amapNav(prev, poi)}">导航</a>`
+                 : `<a class="navlink" target="_blank" href="${amapMarker(poi)}">地图</a>`;
+      prev = poi;
     }
     return `<div class="act ${a.kind}"><div class="t">${hhmm(a.start)}</div>
       <div class="rail"><div class="dot"></div></div>
       <div class="c"><div class="name">${esc(a.title)}${tags.join("")}</div>
       <div class="meta"><span>${hhmm(a.end)} 结束</span>
         ${a.travel_min ? `<span>接驳 ≈${a.travel_min}分·${esc(a.travel_mode)}</span>` : ""}
-        ${a.cost ? `<span>¥${fmt(a.cost)}</span>` : ""}</div></div></div>`;
+        ${a.cost ? `<span>¥${fmt(a.cost)}</span>` : ""}${nav}</div></div></div>`;
   }).join("");
+  const dayPois = acts.filter((a) => a.kind === "sight" && idx[a.poi_id]).map((a) => idx[a.poi_id]);
+  const routeLink = dayPois.length >= 2
+    ? ` <a class="navlink" target="_blank" href="${amapRoute(dayPois)}">本日路线</a>` : "";
   return `<div class="day"><div class="day-head">
       <div><div class="d1">Day ${i + 1} · ${day.weekday}</div><div class="d2">${day.day}</div></div>
-      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}</div></div>
+      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${routeLink}</div></div>
     <div class="day-body">${rows}
       <div class="meta" style="margin-top:8px;font-size:11.5px;color:#5d6f6b">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h</div>
     </div></div>`;

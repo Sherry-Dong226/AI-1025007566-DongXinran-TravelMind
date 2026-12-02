@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from .agent import TravelAgent
+from .amap import js_config as amap_config
 from .data_loader import DataStore
 from .export import plan_from_dict, to_checklist, to_ics, to_markdown
 from .tools import ToolRegistry
@@ -61,6 +62,7 @@ def _meta() -> dict:
         "stats": stats,
         "provenance": {"verified_fields": verified_fields, "total_fields": total_fields,
                        "coverage": round(verified_fields / max(1, total_fields), 4)},
+        "amap": amap_config(),
         "rules": ["R1 开放时间", "R2 闭馆日", "R3 日容量", "R4 预算", "R5 必去点", "R6 重复",
                   "R7 接驳", "R8 未核实", "R9 体力", "R10 雨天户外", "R11 用餐", "R12 预约"],
     })

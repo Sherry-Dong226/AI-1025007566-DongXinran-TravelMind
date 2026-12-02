@@ -187,3 +187,12 @@ tr.total td{font-weight:800;background:#f9fcfb}
 .exportbar .mini.sync{border-color:#0d9488;background:#ecfdf5;color:#0f766e;font-weight:700}
 .exportbar .mini.sync:disabled{opacity:.6;cursor:wait}
 .exportbar .hint{font-size:11.5px;color:var(--sub);margin-left:2px}
+
+/* ---------- 高德导航 ---------- */
+.navlink{font-size:11.5px;color:#0f766e;text-decoration:none;border-bottom:1px dashed #99d5cd;padding-bottom:1px}
+.navlink:hover{color:#0b5d56;border-bottom-style:solid}
+.mapwrap{position:relative}
+.map-actions{position:absolute;right:10px;top:8px;display:flex;gap:6px;z-index:2}
+.map-actions a{font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 9px;color:#0f766e;text-decoration:none}
+.map-actions a:hover{border-color:var(--teal-2)}
+.amap-box{width:100%;height:300px;border-radius:12px}

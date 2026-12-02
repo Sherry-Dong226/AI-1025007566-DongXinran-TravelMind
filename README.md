@@ -1,19 +1,33 @@
 # 行知 TravelMind · 多约束旅游规划智能体
 
 > 《人工智能原理与应用》课程大作业 · 选题二：旅游规划智能体
-> 作者：董馨然（1025007566）· 数字经济 2502 · 指导教师：刘平峰
+> 作者：董馨然 · 数字经济 2502 · 指导教师：刘平峰
 
-仓库：<https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>（私有）
+仓库：<https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>
+**在线预览：<https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/>**
 
 ## 想先看一眼效果？
 
 | 方式 | 怎么做 | 说明 |
 |---|---|---|
-| **离线预览（最省事）** | 双击 `preview/index.html` | 四个场景（亲子 / 摄影 / 双城 / 雨天重排）的真实结果已内联，不联网、不装 Python |
-| **完整版** | `python -m travelmind.server --port 8765`，浏览器打开 `http://127.0.0.1:8765` | 能对话、能重排、能同步实时价格 |
+| **在线预览（最快）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 免安装，手机也能看；四个场景的真实结果 |
+| **离线预览** | 双击 `preview/index.html` | 不联网、不装 Python |
+| **完整版** | `python -m travelmind.server --port 8765`，浏览器打开 `http://127.0.0.1:8765` | 能对话、能重排、能同步实时价格、能点导航 |
 | **只看图** | `shots/ui_*.png` | 报告里图 5–13 的原图 |
 
-> `preview/index.html` 是 `python tools/build_preview.py` 跑出来的静态快照，改动代码后重跑一次即可更新。
+> `preview/index.html` 由 `python tools/build_preview.py` 生成，改代码后重跑即可；`gh-pages` 分支放的就是它。
+
+## 高德地图接入
+
+两种方式，**默认零配置可用**：
+
+1. **深度链接（不需要 Key）**：每个景点后面有「导航 / 地图」，每天标题后有「本日路线」，
+   点开直接唤起高德 App 或网页地图，可看位置、可规划路线、可开始导航。
+   链接形如 `https://uri.amap.com/navigation?from=经度,纬度,名称&to=...&coordinate=gaode&callnative=1`。
+2. **内嵌真地图（可选）**：在 `.env` 里填 `AMAP_KEY=你的高德 Web 端 Key`（如需 `AMAP_SECURITY_CODE`），
+   页面上的示意图会自动换成高德底图 + 标记 + 连线；没配就继续用示意图，功能不受影响。
+
+> 坐标是人工整理的 WGS-84 近似值，城市尺度够用，但精确到最后一百米请以高德实际定位为准。
 
 
 一个面向 **北京 / 上海 / 广州 / 深圳 / 香港 / 武汉 / 长沙 / 南京 / 苏州 / 成都 / 重庆 / 杭州** 十二座城市的

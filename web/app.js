@@ -42,6 +42,22 @@ async function boot() {
   $("#chips").innerHTML = chips.map((c) => `<button class="chip">${esc(c)}</button>`).join("");
   $$(".chip").forEach((b) => b.onclick = () => { $("#q").value = b.textContent; run(b.textContent); });
 
+  // 配了 AMAP_KEY 才加载高德 JS API；没配就用示意图，功能不受影响
+  if (META.amap && META.amap.enabled) {
+    if (META.amap.security_code) {
+      window._AMapSecurityConfig = { securityJsCode: META.amap.security_code };
+    }
+    if (!window.AMap) {
+      await new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(META.amap.key)}`;
+        s.onload = resolve;
+        s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
+  }
+
   const params = new URLSearchParams(location.search);
   const demo = params.get("demo");
   if (demo) {
@@ -156,10 +172,31 @@ function renderPlan(d) {
     <button class="mini" data-export="md">导出行程单 .md</button>
     <button class="mini" data-export="checklist">行前清单 .md</button>
     <button class="mini sync" id="btn-sync">同步实时价格</button>
-    <span class="hint">.ics 可直接导入手机日历；.md 发给同行人就能看</span>
+    <span class="hint">导航链接会唤起高德 App；导出的 .md 里也带链接</span>
   </div>
   <div id="maps"></div>
   <div class="days">${p.days.map((day, i) => renderDay(day, i)).join("")}</div>`;
+}
+
+/* ------------------------------ 高德链接 ------------------------------ */
+// 零配置方案：高德 URI API 不需要 Key，点开就唤起 App / 网页地图
+function amapMarker(p) {
+  return `https://uri.amap.com/marker?position=${p.lon.toFixed(6)},${p.lat.toFixed(6)}`
+    + `&name=${encodeURIComponent(p.name)}&coordinate=gaode&callnative=1&src=travelmind`;
+}
+function amapNav(from, to) {
+  return `https://uri.amap.com/navigation?from=${from.lon.toFixed(6)},${from.lat.toFixed(6)},${encodeURIComponent(from.name)}`
+    + `&to=${to.lon.toFixed(6)},${to.lat.toFixed(6)},${encodeURIComponent(to.name)}`
+    + `&mode=car&policy=1&coordinate=gaode&callnative=1&src=travelmind`;
+}
+function amapRoute(pts) {
+  if (!pts.length) return "";
+  if (pts.length === 1) return amapMarker(pts[0]);
+  const via = pts.slice(1, -1).map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
+  const a = pts[0], b = pts[pts.length - 1];
+  return `https://uri.amap.com/navigation?from=${a.lon.toFixed(6)},${a.lat.toFixed(6)},${encodeURIComponent(a.name)}`
+    + `&to=${b.lon.toFixed(6)},${b.lat.toFixed(6)},${encodeURIComponent(b.name)}`
+    + (via ? `&via=${via}` : "") + `&mode=car&policy=1&coordinate=gaode&callnative=1&src=travelmind`;
 }
 
 async function exportFile(fmt) {
@@ -183,12 +220,22 @@ async function exportFile(fmt) {
 function renderDay(day, i) {
   const acts = day.activities || [];
   const w = day.weather || {};
+  const geo = (STATE.result && STATE.result.geo) || {};
   const cost = acts.reduce((s, a) => s + (a.cost || 0), 0);
+  let prev = null;
   const rows = acts.map((a) => {
     const tags = [];
+    const poi = a.kind === "sight" ? geo[a.poi_id] : null;
     if (a.kind === "sight") {
       if (a.flag) tags.push(`<span class="tag warn">${esc(a.flag)}</span>`);
       if (a.cost === 0) tags.push(`<span class="tag free">免费</span>`);
+    }
+    let nav = "";
+    if (poi) {
+      nav = prev
+        ? `<a class="navlink" target="_blank" rel="noopener" href="${amapNav(prev, poi)}">导航</a>`
+        : `<a class="navlink" target="_blank" rel="noopener" href="${amapMarker(poi)}">地图</a>`;
+      prev = poi;
     }
     return `<div class="act ${a.kind}">
       <div class="t">${hhmm(a.start)}</div>
@@ -199,14 +246,18 @@ function renderDay(day, i) {
           <span>${hhmm(a.end)} 结束</span>
           ${a.travel_min ? `<span>接驳 ≈${a.travel_min}分·${esc(a.travel_mode)}</span>` : ""}
           ${a.cost ? `<span>¥${fmt(a.cost)}</span>` : ""}
+          ${nav}
         </div>
       </div>
     </div>`;
   }).join("");
+  const dayPois = acts.filter((a) => a.kind === "sight" && geo[a.poi_id]).map((a) => geo[a.poi_id]);
+  const routeLink = dayPois.length >= 2
+    ? `<a class="navlink" target="_blank" rel="noopener" href="${amapRoute(dayPois)}">本日路线</a>` : "";
   return `<div class="day">
     <div class="day-head">
       <div><div class="d1">Day ${i + 1} · ${day.weekday}</div><div class="d2">${day.day}</div></div>
-      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""}</div>
+      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""} ${routeLink}</div>
     </div>
     <div class="day-body">${rows || '<div class="d2">当日无安排</div>'}
       <div class="meta" style="margin-top:8px;font-size:11.5px;color:#5d6f6b">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h · 接驳 ${day.travel_min} 分</div>
@@ -232,11 +283,54 @@ function drawMaps(d) {
   for (const [code, pts] of groups.entries()) {
     const wrap = document.createElement("div");
     wrap.className = "mapwrap";
+    // 右上角：一键到高德看这条路线（不需要 Key）
+    const actions = document.createElement("div");
+    actions.className = "map-actions";
+    const one = pts.length === 1;
+    actions.innerHTML = `<a target="_blank" rel="noopener" href="${one ? amapMarker(pts[0]) : amapRoute(pts)}">
+      ${one ? "在高德看这个点" : "在高德看这条路线"}</a>`;
+    wrap.appendChild(actions);
+    if (META.amap && META.amap.enabled && window.AMap) {
+      const box = document.createElement("div");
+      box.className = "amap-box";
+      wrap.appendChild(box);
+      host.appendChild(wrap);
+      try {
+        renderAmap(box, pts);
+        continue;
+      } catch (e) {
+        box.remove();                       // 失败就退回示意图
+      }
+    }
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     wrap.appendChild(svg);
     host.appendChild(wrap);
-    drawCityMap(svg, pts, groups.size > 1 ? cityName(code) : cityName(code));
+    drawCityMap(svg, pts, cityName(code));
   }
+}
+
+/* 配了 AMAP_KEY 才会走到这里：真底图 + 标记 + 折线 */
+function renderAmap(box, pts) {
+  const map = new window.AMap.Map(box, {
+    zoom: 11,
+    center: [pts[0].lon, pts[0].lat],
+    viewMode: "2D",
+  });
+  const markers = pts.map((p, i) => new window.AMap.Marker({
+    position: [p.lon, p.lat],
+    title: p.name,
+    label: { content: `${i + 1} ${p.name}`, direction: "right" },
+  }));
+  map.add(markers);
+  const line = new window.AMap.Polyline({
+    path: pts.map((p) => [p.lon, p.lat]),
+    strokeColor: "#0f766e",
+    strokeWeight: 3,
+    strokeStyle: "dashed",
+    showDir: true,
+  });
+  map.add(line);
+  map.setFitView(markers, false, [40, 40, 40, 40]);
 }
 
 function drawCityMap(svg, pts, cityLabel) {

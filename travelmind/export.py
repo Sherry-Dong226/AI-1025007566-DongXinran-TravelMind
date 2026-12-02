@@ -8,9 +8,21 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Iterable
 
+from . import amap
 from .models import Activity, BudgetLine, DayPlan, Issue, Plan, TripRequest, mm2str
 
 TZ = "Asia/Shanghai"
+
+_STORE = None
+
+
+def _poi(poi_id: str):
+    """懒加载数据层，只为了取坐标拼导航链接。"""
+    global _STORE
+    if _STORE is None:
+        from .data_loader import DataStore
+        _STORE = DataStore()
+    return _STORE.by_id(poi_id)
 
 
 def _dt(day: date, minutes: int) -> str:
@@ -80,11 +92,27 @@ def to_markdown(plan: Plan) -> str:
             out.append(f"天气：{w.get('cond', '')} {w.get('t_low', '')}~{w.get('t_high', '')}℃，"
                        f"降水概率 {w.get('rain_prob', 0):.0%}")
         out.append("")
-        out.append("| 时间 | 安排 | 接驳 | 费用 | 备注 |")
-        out.append("|---|---|---|---|---|")
+        out.append("| 时间 | 安排 | 接驳 | 费用 | 备注 | 导航 |")
+        out.append("|---|---|---|---|---|---|")
+        prev = None
         for a in day.activities:
+            nav = ""
+            poi = _poi(a.poi_id) if a.kind == "sight" and a.poi_id else None
+            if poi:
+                if prev:
+                    nav = f"[导航]({amap.navigation(prev.lat, prev.lon, prev.name, poi.lat, poi.lon, poi.name)})"
+                else:
+                    nav = f"[地图]({amap.marker(poi.lat, poi.lon, poi.name)})"
+                prev = poi
             out.append(f"| {mm2str(a.start)}–{mm2str(a.end)} | {a.title} | "
-                       f"{a.travel_min} 分·{a.travel_mode} | {a.cost:.0f} | {a.flag or ''} {a.note or ''} |".strip())
+                       f"{a.travel_min} 分·{a.travel_mode} | {a.cost:.0f} | {a.flag or ''} {a.note or ''} | {nav} |".strip())
+        # 当天整条路线（高德多点导航）
+        day_pois = [_poi(a.poi_id) for a in day.activities if a.kind == "sight" and a.poi_id]
+        day_pois = [p for p in day_pois if p]
+        if len(day_pois) >= 2:
+            link = amap.route([(p.lat, p.lon, p.name) for p in day_pois])
+            out.append("")
+            out.append(f"当天路线：[在高德地图中打开]({link})")
         out.append("")
     out.append("## 预算")
     out.append("")

@@ -5,6 +5,17 @@
 
 仓库：<https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>（私有）
 
+## 想先看一眼效果？
+
+| 方式 | 怎么做 | 说明 |
+|---|---|---|
+| **离线预览（最省事）** | 双击 `preview/index.html` | 四个场景（亲子 / 摄影 / 双城 / 雨天重排）的真实结果已内联，不联网、不装 Python |
+| **完整版** | `python -m travelmind.server --port 8765`，浏览器打开 `http://127.0.0.1:8765` | 能对话、能重排、能同步实时价格 |
+| **只看图** | `shots/ui_*.png` | 报告里图 5–13 的原图 |
+
+> `preview/index.html` 是 `python tools/build_preview.py` 跑出来的静态快照，改动代码后重跑一次即可更新。
+
+
 一个面向 **北京 / 上海 / 广州 / 深圳 / 香港 / 武汉 / 长沙 / 南京 / 苏州 / 成都 / 重庆 / 杭州** 十二座城市的
 行程规划智能体。它不是一个"会写行程的聊天框"，而是一套 **约束求解 + 事实核验 + 反思修复** 的工程系统：
 
@@ -100,7 +111,8 @@ travelmind/            核心包
   data/                城市/POI/酒店/天气/意图/用例 JSON
   data_src/            各城市原始 POI 数据 + verified_*.json（在线核验结果）
 web/                   原生 HTML/CSS/JS 前端
-tools/                 build_data.py / make_figures.py / build_report.py / shots.ps1
+tools/                 build_data.py / build_preview.py / make_figures.py / build_report.py / shots.ps1
+preview/index.html     离线预览页（双击即开，含四个场景快照）
 docs/figures/          报告插图
 eval/                  评测结果（results.json / eval_report.md）
 shots/                 运行界面截图

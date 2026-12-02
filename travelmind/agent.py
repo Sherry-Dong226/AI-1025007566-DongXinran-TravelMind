@@ -21,6 +21,8 @@ from .data_loader import DataStore
 from .models import DayPlan, Issue, Plan, TripRequest
 from .nlu import NLU, ParseResult
 from .solver import SolveOptions, solve, solve_multi, min_cost_estimate
+from .llm import LLMClient
+from .pricing import PriceSyncer
 from .tools import ToolRegistry
 
 REFUSAL_TEXT = {
@@ -47,13 +49,23 @@ class TravelAgent:
         self.store = store or DataStore()
         self.tools = ToolRegistry(self.store)
         self.nlu = NLU(self.store)
+        self.llm = LLMClient()
+        self.pricer = PriceSyncer(self.store, self.llm)
         self.session = Session()
         self.audit: list[dict] = []
 
     # ------------------------------------------------------------------ 入口
-    def handle(self, text: str) -> dict:
+    def handle(self, text: str, polish: bool = False) -> dict:
         text = (text or "").strip()
         parsed = self.nlu.parse(text, base=None)
+
+        # 规则置信度低时，才让模型兜底判一次意图；模型不可用就照旧走规则
+        if (self.llm.available and not parsed.adversarial and parsed.confidence < 0.5):
+            label = self.llm.classify_intent(
+                text, ["generate", "replan", "query", "clarify", "out_of_scope"])
+            if label:
+                parsed.intent = label
+                parsed.llm_intent = label
 
         if parsed.adversarial:
             self.audit.append({"type": "adversarial", "label": parsed.adversarial, "text": text})
@@ -77,7 +89,7 @@ class TravelAgent:
             return self._replan(text, parsed)
 
         req = self._finalize_request(parsed.request)
-        return self._generate(req, parsed)
+        return self._generate(req, parsed, polish=polish)
 
     # ------------------------------------------------------------------ 生成
     def _finalize_request(self, req: TripRequest) -> TripRequest:
@@ -103,7 +115,8 @@ class TravelAgent:
             req.pace = "normal"
         return req
 
-    def _generate(self, req: TripRequest, parsed: Optional[ParseResult] = None) -> dict:
+    def _generate(self, req: TripRequest, parsed: Optional[ParseResult] = None,
+                  polish: bool = False) -> dict:
         opts = SolveOptions()
         plan, rounds = self._solve_with_reflection(req, opts)
         floor = min_cost_estimate(req, self.store)
@@ -112,6 +125,8 @@ class TravelAgent:
         summary = budget_mod.summarize(plan, req)
         plan.metrics["budget_sim"] = summary
         plan.narrative = self._narrative(plan, summary)
+        if polish:
+            plan.narrative = self._polish(plan.narrative)
         self.session.history.append({"role": "user", "text": req.raw_text})
         self.session.history.append({"role": "agent", "text": plan.narrative[0]})
         return {
@@ -306,6 +321,49 @@ class TravelAgent:
         out = {"reply": text, "intent": kw.pop("intent", "chat")}
         out.update(kw)
         return out
+
+    # ------------------------------------------------------------------ LLM
+    @staticmethod
+    def _numbers(text: str) -> list[str]:
+        return sorted(re.findall(r"\d+(?:\.\d+)?", text or ""))
+
+    def _polish(self, lines: list[str]) -> list[str]:
+        """让模型润色话术，但**数字必须一模一样**，否则退回原句。"""
+        if not self.llm.available:
+            return lines
+        out = []
+        for line in lines:
+            polished = self.llm.polish(line)
+            if polished and self._numbers(polished) == self._numbers(line):
+                out.append(polished)
+            else:
+                out.append(line)
+        return out
+
+    def plan_from_request(self, req: TripRequest, opts: Optional[SolveOptions] = None):
+        """跳过 NLU，直接用结构化需求求解（供"同步价格后重算"使用）。"""
+        req = self._finalize_request(req)
+        plan, rounds = self._solve_with_reflection(req, opts or SolveOptions())
+        summary = budget_mod.summarize(plan, req)
+        plan.metrics["budget_sim"] = summary
+        plan.narrative = self._narrative(plan, summary)
+        self.session.request, self.session.plan = req, plan
+        return plan, rounds
+
+    def sync_prices(self, poi_ids: list[str]) -> dict:
+        """同步实时票价，并把新价格写回数据层；返回逐条结果与整体新鲜度。"""
+        results = self.pricer.sync_many(poi_ids)
+        applied = self.pricer.apply_cache_to_store()
+        live = [r for r in results if r.get("status") == "live"]
+        failed = [r for r in results if r.get("error")]
+        return {
+            "results": results,
+            "applied": applied,
+            "live": len(live),
+            "failed": len(failed),
+            "freshness": self.pricer.freshness(),
+            "llm": self.llm.status(),
+        }
 
     def _narrative(self, plan: Plan, summary: dict) -> list[str]:
         req = plan.request

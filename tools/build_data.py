@@ -383,6 +383,12 @@ TESTCASES = [
     dict(id="T20", name="未给预算", intent="generate", severity="boundary",
          input="1月10日到12日两个人去北京，看博物馆和历史古迹",
          expect="按默认预算生成方案，并在回复中说明预算为估算值"),
+    dict(id="T21", name="实时票价同步（单元）", intent="sync", severity="normal", mode="unit",
+         input="抓取页 -> 抽取 60 元 -> 原文校验 -> 落缓存",
+         expect="状态 live、成人 60、儿童 0，且学生票不被误当儿童票"),
+    dict(id="T22", name="LLM 降级（单元）", intent="llm", severity="boundary", mode="unit",
+         input="不给 key 时调用润色与主流程",
+         expect="LLM available=False，润色保持原文，主流程仍能出方案"),
 ]
 
 

@@ -19,3 +19,6 @@ _edge_pdf/
 # 大文件
 *.zip
 *.exe
+
+# 允许提交模板（真 key 仍然在 .env 里）
+!.env.example

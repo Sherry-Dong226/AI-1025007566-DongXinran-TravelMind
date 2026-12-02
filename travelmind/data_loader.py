@@ -67,6 +67,40 @@ class DataStore:
         self.weather_snapshots = self._load("weather.json")["snapshots"]
         self.intents: dict[str, list[str]] = self._load("intents.json")
         self.testcases: list[dict] = self._load("testcases.json")
+        self.price_cache_hits = self.apply_price_cache()
+
+    # ---------------------------------------------------------------- 实时价
+    def apply_price_cache(self) -> int:
+        """把实时票价缓存写回内存态，让求解器与预算用上新价格。
+
+        缓存由 pricing.PriceSyncer 维护，这里只负责读，不抓网络——数据层不依赖外网。
+        """
+        path = self.dir / "price_cache.json"
+        if not path.is_file():
+            return 0
+        try:
+            cache = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return 0
+        hits = 0
+        for pid, row in cache.items():
+            poi = self.by_id_map.get(pid)
+            if not poi:
+                continue
+            try:
+                poi.ticket_adult = float(row.get("price_adult", poi.ticket_adult))
+                poi.ticket_child = float(row.get("price_child", poi.ticket_child))
+            except (TypeError, ValueError):
+                continue
+            quote = str(row.get("quote", ""))[:80]
+            poi.sources["ticket"] = Provenance(
+                source_name=row.get("source_name", "实时同步"), tier="live",
+                url=row.get("url", ""), fetched_at=row.get("fetched_at", ""),
+                status="live", confidence=0.9,
+                note="实时同步（" + str(row.get("method", "regex")) + "）；原文：" + quote,
+            )
+            hits += 1
+        return hits
 
     # ---------------------------------------------------------------- 基础访问
     def _load(self, name: str) -> dict:

@@ -25,6 +25,7 @@ SOURCE_TIERS = {
     "ota": 0.75,
     "media": 0.60,
     "user": 0.50,
+    "live": 0.90,
     "estimate": 0.35,
     "model": 0.00,
 }
@@ -35,6 +36,7 @@ STATUS_CN = {
     "unverified": "未核实",
     "estimated": "估算",
     "conflict": "来源冲突",
+    "live": "实时同步",
 }
 
 
@@ -60,7 +62,7 @@ class Provenance:
 
     @property
     def badge(self) -> str:
-        icon = {"verified": "✔", "stale": "◐", "unverified": "⚠", "estimated": "≈", "conflict": "✖"}.get(self.status, "⚠")
+        icon = {"verified": "✔", "live": "◉", "stale": "◐", "unverified": "⚠", "estimated": "≈", "conflict": "✖"}.get(self.status, "⚠")
         return f"{icon} {STATUS_CN.get(self.status, '未核实')}"
 
     def age_days(self, ref: Optional[date] = None) -> Optional[int]:

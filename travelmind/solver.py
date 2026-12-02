@@ -347,14 +347,17 @@ def simulate_day(
             continue
         start = max(arrive, win[0])
         limit = min(win[1], end_limit)
-        # 夜景类点位：只在"摄影/夜景"偏好下才强制安排在 17:30 之后
-        # 夜景推移只对"当天最后一个点"生效，且空档不超过两小时——
-        # 否则会出现"下午三点就到了、等到六点才上楼"的干等。
+        # 夜景类点位：摄影/夜景偏好下推到 17:30 之后。空档超过 1 小时就补一段
+        # “自由活动（回酒店休息/提前吃晚饭）”，避免出现下午三点干等到六点的时间轴。
         if (("夜景" in req.prefs or "摄影" in req.prefs) and "夜景" in p.tags
                 and k == len(ordered) - 1
                 and start < 17 * 60 + 30
-                and (17 * 60 + 30 - start) <= 120
-                and 17 * 60 + 30 + p.duration_min <= limit):
+                and 17 * 60 + 30 + p.duration_min <= limit
+                and (17 * 60 + 30 - start) <= 300):
+            if 17 * 60 + 30 - start > 60:
+                rest = Activity("rest", "自由活动（回酒店休息 / 提前吃晚饭）", start, 17 * 60 + 30,
+                                note="为夜景留出时间，也可以就近找地方吃饭")
+                dp.activities.append(rest)
             start = 17 * 60 + 30
         if start + p.duration_min > limit:
             slack = limit - start

@@ -289,7 +289,7 @@ class NLU:
         m = re.search(r"必去\s*([^，。；,;\s]{2,12})", text)
         if m:
             slots["must_go_text"] = m.group(1)
-            hit = self._match_poi_name(m.group(1))
+            hit = self._match_poi_name(m.group(1), slots.get("city"))
             if hit:
                 slots["must_go"] = [hit]
 
@@ -305,13 +305,23 @@ class NLU:
             slots["avoid"] = sorted(set(avoid))
         return slots
 
-    def _match_poi_name(self, frag: str) -> Optional[str]:
-        best = None
-        for p in self.store.pois:
-            if frag in p.name or p.name in frag:
-                if best is None or len(p.name) > len(best):
-                    best = p.name
-        return best
+    def _match_poi_name(self, frag: str, city: Optional[str] = None) -> Optional[str]:
+        """把"故宫"这种简称对到具体景点。
+
+        两条优先级：先限定在目标城市内（否则"故宫"会被香港故宫抢走），
+        再优先"以片段开头"的短名字（故宫博物院 优于 香港故宫文化博物馆）。
+        """
+        frag = (frag or "").strip()
+        if not frag:
+            return None
+        pool = self.store.pois_of(city) if city else self.store.pois
+        cands = [p for p in pool if frag in p.name or p.name in frag]
+        if not cands and city:
+            cands = [p for p in self.store.pois if frag in p.name or p.name in frag]
+        if not cands:
+            return None
+        cands.sort(key=lambda p: (0 if p.name.startswith(frag) else 1, len(p.name)))
+        return cands[0].name
 
     # ------------------------------------------------------------------ 主流程
     def parse(self, text: str, base: Optional[TripRequest] = None) -> ParseResult:

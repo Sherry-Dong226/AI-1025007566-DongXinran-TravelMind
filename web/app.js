@@ -4,7 +4,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DAY_COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#9d174d", "#4d7c0f"];
 
 let META = null;
-let STATE = { result: null, tab: "plan", demo: null };
+let STATE = { result: null, tab: "plan", demo: null, sync: null, llm: null };
 
 const fmt = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("zh-CN", { maximumFractionDigits: 0 }));
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
@@ -20,6 +20,18 @@ async function boot() {
   ].join("");
   $("#footstat").textContent = `数据层：${META.stats.pois} 个 POI / ${META.cities.length} 城 · 规则 ${META.rules.length} 条 · 工具 ${META.tools.length} 个`;
 
+  // LLM 与价格同步状态：拿不到就静默降级，不影响主流程
+  try {
+    const st = await (await fetch("/api/llm/status")).json();
+    STATE.llm = st;
+    const pill = (st.llm && st.llm.available)
+      ? `<span class="pill">LLM <b>${esc(st.llm.model)}</b></span>`
+      : `<span class="pill">LLM <b>未配置</b></span>`;
+    const pr = st.price || {};
+    const pricePill = `<span class="pill">实时价 <b>${pr.live || 0}</b> 条</span>`;
+    $("#topmeta").insertAdjacentHTML("beforeend", pill + pricePill);
+  } catch (e) { /* 忽略 */ }
+
   const chips = [
     "深圳3天亲子游，预算8000，必去世界之窗",
     "深圳3天摄影线，拍日落和夜景，预算4500",
@@ -30,9 +42,11 @@ async function boot() {
   $("#chips").innerHTML = chips.map((c) => `<button class="chip">${esc(c)}</button>`).join("");
   $$(".chip").forEach((b) => b.onclick = () => { $("#q").value = b.textContent; run(b.textContent); });
 
-  const demo = new URLSearchParams(location.search).get("demo");
+  const params = new URLSearchParams(location.search);
+  const demo = params.get("demo");
   if (demo) {
-    runDemo(demo);
+    await runDemo(demo);
+    if (params.get("sync") === "1") { await syncPrices(); }
   } else {
     renderEmpty();
   }
@@ -95,6 +109,31 @@ function renderView() {
   if (STATE.tab === "plan") {
     drawMaps(d);
     $$("[data-export]").forEach((b) => { b.onclick = () => exportFile(b.dataset.export); });
+    const sb = $("#btn-sync");
+    if (sb) sb.onclick = () => syncPrices();
+  }
+}
+
+/* ---------------------------- 实时价格同步 ---------------------------- */
+async function syncPrices() {
+  const plan = STATE.result && STATE.result.plan;
+  if (!plan) return;
+  const btn = $("#btn-sync");
+  if (btn) { btn.disabled = true; btn.textContent = "同步中…"; }
+  try {
+    const res = await fetch("/api/price/sync", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan }),
+    });
+    const data = await res.json();
+    if (data.error) { alert("同步失败：" + data.error); return; }
+    STATE.sync = data.sync || null;
+    STATE.result = { ...STATE.result, plan: data.plan, geo: data.geo, metrics: data.metrics };
+    STATE.tab = "prov";
+    $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === "prov"));
+    renderView();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "同步实时价格"; }
   }
 }
 
@@ -116,6 +155,7 @@ function renderPlan(d) {
     <button class="mini" data-export="ics">导出日历 .ics</button>
     <button class="mini" data-export="md">导出行程单 .md</button>
     <button class="mini" data-export="checklist">行前清单 .md</button>
+    <button class="mini sync" id="btn-sync">同步实时价格</button>
     <span class="hint">.ics 可直接导入手机日历；.md 发给同行人就能看</span>
   </div>
   <div id="maps"></div>
@@ -300,17 +340,37 @@ function renderProv(d) {
     const isWarn = (a.flag || "").includes("未核实");
     return `<tr><td>${esc(a.title)}</td><td>Day ${p.days.findIndex((x) => x.activities.includes(a)) + 1}</td>
       <td class="num">¥${fmt(a.cost)}</td>
-      <td><span class="badge ${isWarn ? "un" : "ok"}">${isWarn ? "⚠ 未核实" : "✔ 已核验/免费"}</span></td>
+      <td><span class="badge ${isWarn ? "un" : "ok"}">${isWarn ? "⚠ 未核实" : (a.cost > 0 ? "✔ 已核验" : "免费")}</span></td>
       <td>${esc(a.flag || "—")}</td></tr>`;
   }).join("");
+  const syncBlock = STATE.sync ? renderSyncBlock(STATE.sync) : "";
   return `
+  ${syncBlock}
   <div class="risk" style="margin-bottom:12px">
     <h4>数据可信度总览</h4>
     <p>行程涉及 <b>${prov.fields}</b> 个票价/时间字段：已核验 <b>${prov.verified}</b> 个，未核实 <b>${prov.unverified}</b> 个，覆盖率 <b>${((prov.coverage || 0) * 100).toFixed(1)}%</b>。</p>
     <p style="color:#6b807c">${esc(prov.disclaimer || "")}</p>
   </div>
-  <table><thead><tr><th>景点</th><th>日期</th><th class="num">门票</th><th>状态</th><th>标记</th></tr></thead><tbody>${trs}</tbody></table>
-  <p style="margin-top:10px;font-size:12px;color:#6b807c">已核验示例：深圳世界之窗（本地宝·2025-07-07）、仙湖植物园（深圳市城管局官网）；其余为离线快照，系统一律标 ⚠，绝不伪装成已核验。</p>`;
+  <table><thead><tr><th>景点</th><th>日期</th><th class="num">当日门票</th><th>状态</th><th>标记</th></tr></thead><tbody>${trs}</tbody></table>
+  <p style="margin-top:10px;font-size:12px;color:#6b807c">点「同步实时价格」会去抓景点官网/政府页面，抽到的价格必须能在页面原文里找到才落库；抓不到的保持 ⚠，不会拿推测值补。</p>`;
+}
+
+function renderSyncBlock(sync) {
+  const rows = (sync.results || []).map((r) => {
+    const badge = r.status === "live" ? `<span class="badge ok">◉ 实时</span>`
+      : r.status === "expired" ? `<span class="badge un">◐ 已过期</span>`
+        : `<span class="badge est">快照</span>`;
+    return `<tr><td>${esc(r.name)}</td><td class="num">¥${fmt(r.price_adult)}</td><td>${badge}</td>
+      <td>${esc(r.source_name || "")}</td><td>${esc((r.fetched_at || "").replace("T", " "))}</td>
+      <td style="font-size:11.5px;color:#8a5a2b">${esc(r.error || "")}</td></tr>`;
+  }).join("");
+  const fr = sync.freshness || {};
+  return `<div class="risk" style="margin-bottom:12px;border-color:#cfe3df;background:#f3fbf9">
+    <h4>本次实时同步：成功 ${sync.live || 0} 条，失败 ${sync.failed || 0} 条</h4>
+    <p>缓存 ${fr.cached_pois || 0} 个点位，有效期 ${fr.ttl_hours || 24} 小时；到期后自动降级为「已过期」，不会继续显示成实时价。</p>
+    <table style="margin-top:8px"><thead><tr><th>景点</th><th class="num">成人价</th><th>状态</th><th>来源</th><th>抓取时间</th><th>说明</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" style="color:#6b807c">没有可同步的点位（方案里都是免费景点，或来源未配置）</td></tr>'}</tbody></table>
+  </div>`;
 }
 
 /* -------------------------------- 重规划对比 ------------------------------ */

@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "updated_at": "2026-12-02",
+    "note": "实时票价来源配置。只有 enabled 且 url 可达的点位才会真正去抓；抓不到就保持快照，并在结果里记错误原因。",
+    "policy": "抓回来的数字必须能在页面原文里找到（pricing.py 做原文校验），否则丢弃"
+  },
+  "defaults": {"ttl_hours": 24, "timeout": 12},
+  "sources": [
+    {
+      "poi_id": "sh_disney",
+      "name": "上海迪士尼度假区官网·门票",
+      "url": "https://www.shanghaidisneyresort.com/zh-cn/tickets/",
+      "enabled": true,
+      "note": "动态日历票价，按出行日查询最准；页面若为 JS 渲染会抓不到，属正常降级"
+    },
+    {
+      "poi_id": "bj_gugong",
+      "name": "故宫博物院·在线订票",
+      "url": "https://ticket.dpm.org.cn/",
+      "enabled": true,
+      "note": "旺季 60、淡季 40，页面随季节变化"
+    },
+    {
+      "poi_id": "sh_shangbo",
+      "name": "上海博物馆·人民广场馆参观信息",
+      "url": "https://www.shanghaimuseum.net/mu/frontend/pg/service/visit-west",
+      "enabled": true,
+      "note": "特展期间票价与常设展不同，需以页面为准"
+    },
+    {
+      "poi_id": "szww",
+      "name": "深圳世界之窗官网",
+      "url": "http://www.szwwco.com/",
+      "enabled": false,
+      "note": "官网无稳定票价页，默认关闭；需要时手工打开并确认选择器"
+    }
+  ]
+}

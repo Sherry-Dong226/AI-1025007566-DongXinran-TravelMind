@@ -42,7 +42,7 @@ DEMOS = {
         "先去广州玩两天再去深圳玩两天，两个人，预算6000，喜欢美食和摄影",
     ],
     "beijing": [
-        "1月10日到12日两个人去北京玩3天，预算7000，想看历史古迹和博物馆",
+        "1月10日到12日两个人去北京玩3天，预算7000，想看历史古迹和博物馆，必去故宫",
     ],
 }
 
@@ -101,6 +101,9 @@ class Handler(BaseHTTPRequestHandler):
             self._static("index.html")
         elif u.path.startswith("/api/meta"):
             self._json(_meta())
+        elif u.path.startswith("/api/llm/status"):
+            agent = TravelAgent(store=_STORE)
+            self._json({"llm": agent.llm.status(), "price": agent.pricer.freshness()})
         elif u.path.startswith("/api/demo"):
             q = parse_qs(u.query)
             name = (q.get("name") or ["family"])[0]
@@ -119,14 +122,38 @@ class Handler(BaseHTTPRequestHandler):
         if u.path.startswith("/api/export"):
             self._export(payload)
             return
+        if u.path.startswith("/api/price/sync"):
+            self._price_sync(payload)
+            return
         if u.path.startswith("/api/chat") or u.path.startswith("/api/replan"):
             text = (payload.get("text") or "").strip()
             if not text:
                 self._json({"reply": "请输入需求，例如：深圳3天亲子行程，预算8000", "intent": "chat"})
                 return
-            self._json(self._run([text]))
+            self._json(self._run([text], polish=bool(payload.get("polish"))))
         else:
             self._json({"error": "unknown endpoint"}, 404)
+
+    def _price_sync(self, payload: dict) -> None:
+        """同步方案里所有收费景点的实时票价，然后用新价格重算一遍行程。"""
+        try:
+            plan_obj = plan_from_dict(payload.get("plan") or {})
+        except Exception as exc:
+            self._json({"error": f"plan 解析失败：{exc}"}, 400)
+            return
+        ids = sorted({a.poi_id for d in plan_obj.days for a in d.activities
+                      if a.kind == "sight" and a.poi_id})
+        agent = TravelAgent(store=_STORE)
+        report = agent.sync_prices(ids)
+        try:
+            new_plan, rounds = agent.plan_from_request(plan_obj.request)
+        except Exception as exc:
+            self._json({"error": f"重算失败：{exc}", "sync": report}, 500)
+            return
+        out = {"sync": report, "plan": new_plan.to_dict(), "intent": "sync",
+               "metrics": new_plan.metrics, "reflection_rounds": rounds}
+        out.update(_geo_for(new_plan.to_dict()))
+        self._json(out)
 
     def _export(self, payload: dict) -> None:
         fmt = (payload.get("fmt") or "ics").lower()
@@ -146,41 +173,47 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     @staticmethod
-    def _run(steps: list[str]) -> dict:
+    def _run(steps: list[str], polish: bool = False) -> dict:
         agent = TravelAgent(store=_STORE)
         results = []
         for s in steps:
-            results.append(agent.handle(s))
+            results.append(agent.handle(s, polish=polish))
         last = results[-1]
         out = dict(last)
         out["steps"] = [{"input": s, "reply": r.get("reply", ""), "intent": r.get("intent")}
                         for s, r in zip(steps, results)]
         if len(results) > 1 and "before" not in out:
             out["before"] = results[-2].get("plan")
-        geo = {}
-        plan = out.get("plan")
-        if plan:
-            for d in plan["days"]:
-                for a in d["activities"]:
-                    if a.get("poi_id") and a["poi_id"] not in geo:
-                        p = _STORE.by_id(a["poi_id"])
-                        if p:
-                            geo[p.id] = {"lat": p.lat, "lon": p.lon, "name": p.name,
-                                         "district": p.district, "ticket": p.ticket_adult,
-                                         "city": p.city}
-            city = _STORE.city(plan["request"]["city"])
-            if city:
-                geo["__center__"] = {"lat": city.lat, "lon": city.lon, "name": city.name}
-            # 多城联游：把每座城市的中心也给前端，用来画城市标注
-            centers = []
-            for seg in (plan.get("metrics", {}).get("segments") or []):
-                c = _STORE.city(seg.get("city", ""))
-                if c:
-                    centers.append({"name": c.name, "lat": c.lat, "lon": c.lon})
-            if len(centers) >= 2:
-                geo["__centers__"] = centers
-        out["geo"] = geo
+        out.update(_geo_for(out.get("plan") or {}))
+        out["llm"] = agent.llm.status()
         return out
+
+
+def _geo_for(plan: dict) -> dict:
+    """把行程里用到的 POI 坐标、城市中心打包给前端画图。"""
+    geo: dict = {}
+    if not plan:
+        return {"geo": geo}
+    for d in plan.get("days", []):
+        for a in d.get("activities", []):
+            pid = a.get("poi_id")
+            if pid and pid not in geo:
+                p = _STORE.by_id(pid)
+                if p:
+                    geo[p.id] = {"lat": p.lat, "lon": p.lon, "name": p.name,
+                                 "district": p.district, "ticket": p.ticket_adult,
+                                 "city": p.city}
+    city = _STORE.city(plan.get("request", {}).get("city", ""))
+    if city:
+        geo["__center__"] = {"lat": city.lat, "lon": city.lon, "name": city.name}
+    centers = []
+    for seg in (plan.get("metrics", {}).get("segments") or []):
+        c = _STORE.city(seg.get("city", ""))
+        if c:
+            centers.append({"name": c.name, "lat": c.lat, "lon": c.lon})
+    if len(centers) >= 2:
+        geo["__centers__"] = centers
+    return {"geo": geo}
 
 
 def serve(port: int = 8765) -> None:

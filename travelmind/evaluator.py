@@ -144,6 +144,44 @@ def _store() -> DataStore:
     return _STORE_SINGLETON
 
 
+# ---------------------------------------------------------------- 单元检查
+def unit_price_sync() -> tuple[bool, str]:
+    """用固定 HTML 代替真实网络，验证"抽取 → 原文校验 → 落库"链路。"""
+    from .pricing import PriceSyncer
+    store = _store()
+    poi = store.by_id("bj_gugong")
+    html = ("<html><body><p>旺季（4月1日至10月31日）成人票 60 元/人，"
+            "淡季 40 元/人；学生票 20 元，未满18周岁免费。</p></body></html>")
+    cache = Path(__file__).resolve().parent / "data" / "_test_cache.json"
+    syncer = PriceSyncer(store, http_get=lambda url: html, cache_path=cache)
+    q = syncer.sync_one(poi)
+    ok = q.status == "live" and q.price_adult == 60 and q.price_child == 0 and "60" in q.quote
+    try:
+        cache.unlink()
+    except OSError:
+        pass
+    return ok, f"状态 {q.status}，成人 {q.price_adult}，儿童 {q.price_child}（学生票没有被误当儿童票）"
+
+
+def unit_llm_fallback() -> tuple[bool, str]:
+    """没有 key 时，LLM 必须干净降级，且不影响主流程。"""
+    from .llm import LLMClient
+    llm = LLMClient(api_key="", enabled=True)
+    ok_avail = llm.available is False
+    texts = ["第一行：共 8 个景点。", "第二行：预算 8000 元。"]
+    agent = TravelAgent(store=_store())
+    agent.llm = llm
+    polished = agent._polish(texts)
+    ok_polish = polished == texts
+    r = agent.handle("深圳3天，预算6000，两个人")
+    ok_flow = bool(r.get("plan"))
+    ok = ok_avail and ok_polish and ok_flow
+    return ok, f"available={llm.available}，润色保持原文={ok_polish}，主流程可跑={ok_flow}"
+
+
+UNIT_CHECKS = {"T21": unit_price_sync, "T22": unit_llm_fallback}
+
+
 class Evaluator:
     def __init__(self, store: DataStore | None = None) -> None:
         self.store = store or DataStore()
@@ -179,6 +217,21 @@ class Evaluator:
         for tc in self.store.testcases:
             agent = TravelAgent(store=self.store)
             t0 = time.perf_counter()
+            if tc.get("mode") == "unit":
+                fn = UNIT_CHECKS.get(tc["id"])
+                try:
+                    ok, why = fn() if fn else (False, "未注册的单元检查")
+                    err = ""
+                except Exception as exc:
+                    ok, why, err = False, f"单元检查异常：{exc}", str(exc)
+                rows.append({
+                    "id": tc["id"], "name": tc["name"], "type": tc["severity"],
+                    "input": tc.get("input", ""), "intent": "unit", "blocked": False,
+                    "reply": why[:200], "pass": ok, "why": why,
+                    "ms": round((time.perf_counter() - t0) * 1000, 1),
+                    "poi": 0, "cost": 0, "errors": 0, "warns": 0, "diff": 0, "exception": err,
+                })
+                continue
             try:
                 if tc.get("setup"):
                     agent.handle(tc["setup"])          # 多轮：先有上一版方案，再触发重规划

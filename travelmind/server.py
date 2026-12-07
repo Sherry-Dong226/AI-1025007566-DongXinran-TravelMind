@@ -23,6 +23,10 @@ _STORE = DataStore()
 _META_CACHE: dict = {}
 
 DEMOS = {
+    # 近期日期，用来演示"实时天气"（Open-Meteo 只提供未来 7 天）
+    "weather": [
+        "12月8日到10日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗",
+    ],
     "family": [
         "12月5日到7日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗",
     ],
@@ -70,6 +74,18 @@ def _meta() -> dict:
     return _META_CACHE
 
 
+# 会话记忆：重规划必须知道"上一版行程"，所以整个进程复用一个 Agent。
+# 演示场景是单用户，够用；多人用时可以按 Cookie 分桶。
+_AGENT = None
+
+
+def _agent() -> TravelAgent:
+    global _AGENT
+    if _AGENT is None:
+        _AGENT = TravelAgent(store=_STORE)
+    return _AGENT
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TravelMind/1.0"
 
@@ -104,6 +120,22 @@ class Handler(BaseHTTPRequestHandler):
             self._static("index.html")
         elif u.path.startswith("/api/meta"):
             self._json(_meta())
+        elif u.path.startswith("/api/weather"):
+            q = parse_qs(u.query)
+            code = (q.get("city") or ["shenzhen"])[0]
+            start = (q.get("start") or [""])[0]
+            try:
+                days = int((q.get("days") or ["3"])[0])
+            except ValueError:
+                days = 3
+            city = _STORE.city(code)
+            if not city:
+                self._json({"error": "unknown city", "city": code}, 400)
+                return
+            from . import weather as wx
+            rows, source = wx.fetch(city.name, city.lat, city.lon, start, days)
+            self._json({"city": code, "city_name": city.name, "source": source,
+                        "rows": rows, "fetched_at": rows[0].get("fetched_at") if rows else ""})
         elif u.path.startswith("/api/llm/status"):
             agent = TravelAgent(store=_STORE)
             self._json({"llm": agent.llm.status(), "price": agent.pricer.freshness()})
@@ -177,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _run(steps: list[str], polish: bool = False) -> dict:
-        agent = TravelAgent(store=_STORE)
+        agent = _agent()
         results = []
         for s in steps:
             results.append(agent.handle(s, polish=polish))

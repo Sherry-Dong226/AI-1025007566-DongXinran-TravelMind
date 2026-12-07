@@ -248,6 +248,17 @@ set_font(r, cn=CN_H, size=12, bold=True)
 r = p.add_run("旅游规划；智能体；约束满足；最短路径；可信数据；反思重排")
 set_font(r, size=12)
 
+# 公网可访问地址：放在摘要之后单独成段，评审一眼能看到
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+p.paragraph_format.space_before = Pt(12)
+r = p.add_run("在线体验（公网可访问，无需安装）：")
+set_font(r, cn=CN_H, size=11.5, bold=True)
+r = p.add_run("https://travelmind-qz90.onrender.com")
+set_font(r, size=11.5)
+r = p.add_run("　（已启用 DeepSeek 与高德底图；免费实例休眠时首次打开约需 30–50 秒冷启动）")
+set_font(r, size=10.5)
+
 # ---------------------------------------------------------------- 目录
 doc.add_page_break()
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -561,19 +572,22 @@ para(doc, "第二层是内嵌的真实底图：配置了 AMAP_KEY 之后，页�
 h1(doc, "五、智能体功能与交互设计")
 
 h2(doc, "（一）功能清单")
-para(doc, "功能一共九项，见表 5。我没有按“技术模块”列，而是按“用户能感知到什么”列，"
+para(doc, "功能一共十二项，见表 5。我没有按“技术模块”列，而是按“用户能感知到什么”列，"
           "因为课程要求功能与痛点对得上，而不是把代码目录抄一遍。")
-table(doc, "表 5　核心功能清单（9 项，均与场景痛点一一对应）",
+table(doc, "表 5　核心功能清单（12 项，覆盖需求、数据、排程、重排、输出、导航与可解释）",
       ["功能", "输入", "输出", "对应痛点"],
       [["F1 需求结构化", "自然语言 / 表单", "预算、天数、同行人、偏好、必去、避雷", "用户说不清，系统先问清"],
-       ["F2 多约束排程", "结构化需求 + 数据层", "逐日时间轴（含接驳、用餐、等待）", "时间/开放时间不可行"],
-       ["F3 来源核验", "行程涉及的 POI", "字段级来源与核验状态、覆盖率", "价格与营业时间幻觉"],
-       ["F4 预算与风险", "预算表", "区间、P90、超支概率", "预算失真、现场超支"],
-       ["F5 动态重规划", "触发条件", "新旧方案对比 + 调整理由", "天气/闭园/超支导致的返工"],
-       ["F6 行程导出", "当前方案", ".ics 日历 / .md 行程单 / 行前清单", "排完还要手动敲进手机"],
-       ["F7 双城联游", "两座城市 + 各自天数", "切段行程 + 跨城大交通", "一次出行串两城要排两遍"],
-       ["F8 实时价格同步", "方案中的收费景点", "官网最新票价 + 抓取时间 + 原文片段", "票价会变，快照很快过期"],
-       ["F9 高德导航", "行程中的点位", "一键唤起高德导航 / 本日多点路线", "排完还得自己查怎么走"]],
+       ["F2 城市选择", "12 城城市墙", "一键切换城市并直接生成该城方案", "换城市要重新描述一遍"],
+       ["F3 多约束排程", "结构化需求 + 数据层", "逐日时间轴（含接驳、用餐、等待）", "时间/开放时间不可行"],
+       ["F4 来源核验", "行程涉及的 POI", "字段级来源、核验状态、覆盖率", "价格与营业时间幻觉"],
+       ["F5 预算与风险", "预算表", "区间、P90、超支概率", "预算失真、现场超支"],
+       ["F6 动态重规划", "触发条件（雨/闭馆/超支/加点）", "新旧方案对比 + 调整理由", "天气、闭园、超支导致的返工"],
+       ["F7 行程导出", "当前方案", ".ics 日历 / .md 行程单 / 行前清单", "排完还要手动敲进手机"],
+       ["F8 双城联游", "两座城市 + 各自天数", "切段行程 + 跨城大交通", "一次出行串两城要排两遍"],
+       ["F9 实时价格同步", "方案中的收费景点", "官网最新票价 + 抓取时间 + 原文片段", "票价会变，快照很快过期"],
+       ["F10 高德地图与导航", "行程点位", "高德真底图（可缩放）+ 一键导航/本日路线", "排完还得自己查怎么走"],
+       ["F11 执行轨迹", "一次生成过程", "候选数、CSP 节点、排序算法、反思轮次", "结果不可解释、无法排障"],
+       ["F12 大模型能力（可选）", "低置信度输入 / 长文本", "意图兜底、页面抽取、话术润色", "规则覆盖不到的表述"]],
       widths=[3.2, 4.0, 5.6, 4.2])
 
 h2(doc, "（二）交互流程")
@@ -736,17 +750,18 @@ para(doc, "这也是“科技向善、德法兼修”在我这里的落点：技
 
 # ======================================================== 八、截图
 h1(doc, "八、运行界面截图")
-para(doc, "下面的截图都是系统真跑出来的，本地执行 python -m travelmind.server 后访问 http://127.0.0.1:8765 即可复现。"
-          "截图对应的输入和结果同时留在 shots/ 与 eval/results.json 里，图里的数字和正文是同一份数据。")
+para(doc, "下面的截图全部取自线上部署 https://travelmind-qz90.onrender.com ，也就是评审打开浏览器看到的同一界面；"
+          "本地执行 python -m travelmind.server 后访问 http://127.0.0.1:8765 可复现同样画面。"
+          "截图对应的输入与结果同时留在 shots/ 和 eval/results.json 里，图里的数字与正文出自同一份数据。")
 
-figure(doc, SHOTS / "ui_family.png", "图 5　首页与亲子线行程单：输入框、快捷示例、导出条、路线示意图与逐日时间轴", 15.6)
+figure(doc, SHOTS / "ui_family.png", "图 5　首页与亲子线行程单：12 城城市墙、输入框与快捷示例、KPI、高德真底图（带编号标记与按天虚线）、逐日时间轴", 15.6)
 figure(doc, SHOTS / "ui_family_budget.png", "图 6　预算与风险页：分项预算条形图、蒙特卡洛区间与超支概率、明细表", 15.6)
 figure(doc, SHOTS / "ui_family_prov.png", "图 7　来源核验页：每个景点的门票状态与核验标记、字段覆盖率", 15.6)
-figure(doc, SHOTS / "ui_photo.png", "图 8　摄影线行程单：按“日落/夜景”偏好生成的另一条路线", 15.6)
+figure(doc, SHOTS / "ui_photo.png", "图 8　摄影线行程单：按“日落/夜景”偏好生成的另一条路线（高德底图 + 时间轴）", 15.6)
 figure(doc, SHOTS / "ui_rain_diff.png", "图 9　重规划对比页：雨天触发后的新旧方案并列、改动清单与调整理由", 15.6)
 figure(doc, SHOTS / "ui_trace.png", "图 10　执行轨迹页：候选检索、CSP 节点数、排序算法、反思轮次的可审计记录", 15.6)
 figure(doc, SHOTS / "ui_hangzhou.png", "图 11　跨城泛化示例：杭州三日亲子/人文线（同一套引擎，换城市数据即可）", 15.6)
-figure(doc, SHOTS / "ui_multi2_top.png", "图 12　双城联游上半屏：广州两天 + 深圳两天，按城市分图、跨城交通自动补进预算", 15.6)
+figure(doc, SHOTS / "ui_multi2_top.png", "图 12　双城联游：广州两天 + 深圳两天，按城市分图、跨城交通自动补进预算", 15.6)
 figure(doc, SHOTS / "ui_sync.png", "图 13　实时价格同步：故宫票价抓到 60 元并标为“实时”，其余抓不到的点位保持“快照”并写明原因", 15.6)
 
 # ======================================================== 九、总结
@@ -796,10 +811,11 @@ for r in refs:
 
 # ======================================================== 附录
 h1(doc, "附录 A　Git 仓库与运行说明")
-para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （公开仓库，"
-          "在线预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ ；仓库名采用 ASCII "
-          "以符合平台命名规则，项目中文名“行知 TravelMind”写在仓库简介中）。提交历史按“模型 → 数据 → 求解 → "
-          "智能体 → 界面 → 评测 → 文档”的顺序组织，每次提交对应一个可独立验证的模块，便于回溯与复现。")
+para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （公开仓库；"
+          "仓库名采用 ASCII 以符合平台命名规则，项目中文名“行知 TravelMind”写在仓库简介中）。"
+          "在线体验地址：https://travelmind-qz90.onrender.com （公网可直接访问，已配置 DeepSeek 与高德底图）。"
+          "提交历史按“模型 → 数据 → 求解 → 智能体 → 界面 → 评测 → 文档”的顺序组织，"
+          "每次提交对应一个可独立验证的模块，便于回溯与复现。")
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、export、pricing、llm、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")
@@ -813,9 +829,9 @@ para(doc, "在线完整版：https://travelmind-qz90.onrender.com ——部署�
           "调用高德导航；线上环境已启用 DeepSeek（deepseek-chat，用于话术润色与意图兜底）与高德 JS 底图（真地图，非示意图），"
           "并保留了服务端的实时抓价能力（实测 /api/price/sync 抓到故宫成人票 60 元并标记为 live）。"
           "免费档 15 分钟无访问会休眠，首次打开约需 30–50 秒冷启动。")
-para(doc, "备用入口：静态预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ （十二城方案已预生成）；"
-          "另有浏览器内运行版 /app/（Pyodide），无需服务器即可交互，但受跨域限制不含实时抓价。"
-          "本地完整版：Windows 双击 启动.bat，或执行 python -m travelmind.server --port 8765。")
+para(doc, "本地运行（离线复现用）：Windows 双击仓库根目录的 启动.bat，或执行 "
+          "python -m travelmind.server --port 8765，浏览器打开 http://127.0.0.1:8765。"
+          "本地与线上的功能完全一致，差别只在于线上环境变量里配置了 DeepSeek 与高德 Key。")
 para(doc, "运行：① 生成数据 python tools/build_data.py；② 启动服务 python -m travelmind.server --port 8765"
           "（Windows 可直接双击仓库根的 启动.bat），浏览器打开 http://127.0.0.1:8765；"
           "③ 复现评测 python -m travelmind.evaluator。"

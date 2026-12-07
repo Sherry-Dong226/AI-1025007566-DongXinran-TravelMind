@@ -133,10 +133,10 @@ TEMPLATE = r"""<!DOCTYPE html>
 __CSS__
 /* 预览页补充 */
 .scen{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.scen button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-size:13px;color:#22403b}
-.scen button.active{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700}
-.banner{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#065f46}
-.banner b{color:#047857}
+.scen button{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:6px 15px;font-size:12.5px;color:var(--sub)}
+.scen button.active{background:rgba(53,194,174,.16);color:var(--jade-2);border-color:rgba(53,194,174,.55);font-weight:700}
+.banner{background:rgba(53,194,174,.08);border:1px solid rgba(53,194,174,.28);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#9FD8CC}
+.banner b{color:#7FE7D6}
 </style>
 </head>
 <body>
@@ -210,7 +210,7 @@ function boot() {
   $("#citywall").innerHTML = cities.map((s) => `
     <div class="citycard" data-key="${s.key}">
       <img src="${s.img}" alt="${esc(s.label)}地标" loading="lazy">
-      <div class="cc-badge">城市</div>
+      
       <div class="cc-body"><div class="cc-name">${esc(s.label)}</div>
       <div class="cc-meta">${esc(s.tag || "")}</div></div>
     </div>`).join("");

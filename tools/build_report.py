@@ -810,7 +810,8 @@ para(doc, "演示视频：按 docs/演示视频脚本.md 录制（约 3 分钟�
 figure(doc, FIG / "fig_qr_repo.png", "图 14　在线体验二维码：扫码直达已部署的完整版（travelmind-qz90.onrender.com）；学院 Git 平台建仓后可再补一枚仓库二维码", 6.2)
 para(doc, "在线完整版：https://travelmind-qz90.onrender.com ——部署在 Render（新加坡节点，免费档），"
           "仓库内 render.yaml 即部署描述文件，评审可直接打开体验：改需求、生成行程、查看预算与来源核验、触发重规划、导出 ics/md、"
-          "调用高德导航，并且保留了服务端的实时抓价能力（测评时实测 /api/price/sync 抓到故宫成人票 60 元并标记为 live）。"
+          "调用高德导航；线上环境已启用 DeepSeek（deepseek-chat，用于话术润色与意图兜底）与高德 JS 底图（真地图，非示意图），"
+          "并保留了服务端的实时抓价能力（实测 /api/price/sync 抓到故宫成人票 60 元并标记为 live）。"
           "免费档 15 分钟无访问会休眠，首次打开约需 30–50 秒冷启动。")
 para(doc, "备用入口：静态预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ （十二城方案已预生成）；"
           "另有浏览器内运行版 /app/（Pyodide），无需服务器即可交互，但受跨域限制不含实时抓价。"

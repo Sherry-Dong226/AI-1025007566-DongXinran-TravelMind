@@ -130,8 +130,10 @@ function pickCity(code) {
   run(q);
 }
 
-async function run(text) {  const q = text || $("#q").value.trim();
+async function run(text) {
+  const q = text || $("#q").value.trim();
   if (!q) return;
+  syncInput(q);                       // 输入框与实际执行的请求保持一致
   setBusy(true);
   try {
     const r = await fetch("/api/chat", {
@@ -147,8 +149,18 @@ async function runDemo(name) {
   setBusy(true);
   try {
     const data = await (await fetch(`/api/demo?name=${encodeURIComponent(name)}`)).json();
+    // 多步 demo（例如雨天重排）取最后一步：当前方案就是由它触发的
+    const steps = data.steps || [];
+    const last = steps.length ? steps[steps.length - 1].input : "";
+    syncInput(last || data.input || "");
     apply(data);
   } finally { setBusy(false); }
+}
+
+/* 把输入框同步成"这次真正提交的那句话"，截图和界面才不会自相矛盾 */
+function syncInput(text) {
+  const box = $("#q");
+  if (box && text) box.value = text;
 }
 
 function setBusy(b) {

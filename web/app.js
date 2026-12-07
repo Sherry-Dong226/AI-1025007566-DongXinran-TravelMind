@@ -71,7 +71,7 @@ async function boot() {
 }
 
 /* ------------------------------- 城市墙 ------------------------------- */
-// 每座城市配一张地标图（Wikimedia Commons，CC 授权，见 /img/cities/CREDITS.md）
+// 每座城市配一张地标图（作者提供，说明见 img/cities/CREDITS.md）
 const CITY_TAG = {
   beijing: "中国尊 · 天坛 · 胡同",
   shanghai: "外滩 · 陆家嘴",

@@ -150,6 +150,10 @@ def main() -> None:
     # 前端三件套原样复用
     for name in ("style.css", "app.js"):
         shutil.copy2(WEB / name, OUT / name)
+    # app.js 里图片用的是绝对路径 /img/cities/…，在 /app/ 子目录下会 404，
+    # 改成相对路径（app/img/cities 已经一起复制过去）
+    appjs = (OUT / "app.js").read_text(encoding="utf-8")
+    (OUT / "app.js").write_text(appjs.replace("/img/cities/", "img/cities/"), encoding="utf-8")
     for f in (WEB / "img" / "cities").glob("*.jpg"):
         shutil.copy2(f, OUT / "img" / "cities" / f.name)
 

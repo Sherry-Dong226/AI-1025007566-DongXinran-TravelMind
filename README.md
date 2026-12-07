@@ -10,7 +10,8 @@
 
 | 方式 | 怎么做 | 能体验到什么 |
 |---|---|---|
-| **在线完整版（一键部署）** | 点 <https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>，用 GitHub 账号登录后点 Apply | 1–2 分钟拿到 `*.onrender.com` 公网地址，功能与本地版一致；仓库自带 `render.yaml`，不用改配置 |
+| **在线完整版（浏览器内运行）** | <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/app/> | **永久地址、无需安装、无需服务器**：求解器用 Pyodide 跑在浏览器里，能改输入、能生成与重排、能导出；实时抓价/大模型因跨域与密钥限制不可用 |
+| **在线完整版（部署到云主机，功能 100%）** | 点 <https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>，登录后点 Apply | 1–2 分钟拿到 `*.onrender.com` 地址，含实时抓价与大模型；仓库自带 `render.yaml` |
 | **本地一键启动** | 双击仓库根目录的 **`启动.bat`** | 完整功能：自然语言对话、CSP 排程、预算蒙特卡洛、来源核验、雨天/闭馆/预算重排、导出 ics/md、同步实时票价、高德导航 |
 | **在线预览（免安装）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 12 城已预生成的真实结果，可切换城市/页签、点导航；**只能看，不能现场对话** |
 | **只看图** | `shots/ui_*.png`、报告图 4–13 | 各页签截图 |

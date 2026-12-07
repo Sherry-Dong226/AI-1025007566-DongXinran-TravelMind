@@ -765,10 +765,11 @@ para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXi
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、export、pricing、llm、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")
-para(doc, "在线体验：① 静态结果预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ （GitHub Pages，"
-          "十二城方案已预生成，可切换城市与页签）；② 完整交互版可一键部署到 Render：仓库内已带 render.yaml，"
-          "访问 https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind "
-          "登录后点 Apply，约 1–2 分钟得到公网地址，功能与本地版一致。")
+para(doc, "在线体验（两级）：① 完整交互版 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/app/ "
+          "——把 travelmind 包打包成 WebAssembly（Pyodide）在浏览器内运行，不需要服务器即可改输入、生成行程、"
+          "切换页签与导出；受浏览器跨域与密钥安全限制，实时抓价与大模型两项增强在该版本中关闭。"
+          "② 静态结果预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ ——十二城方案已预生成，"
+          "适合快速翻阅。若需要含实时抓价与大模型的完整部署，仓库内 render.yaml 可一键部署到 Render。")
 para(doc, "运行：① 生成数据 python tools/build_data.py；② 启动服务 python -m travelmind.server --port 8765"
           "（Windows 可直接双击仓库根的 启动.bat），浏览器打开 http://127.0.0.1:8765；"
           "③ 复现评测 python -m travelmind.evaluator。"

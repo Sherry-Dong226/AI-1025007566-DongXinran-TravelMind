@@ -382,7 +382,12 @@ function renderAmap(box, pts) {
   const markers = pts.map((p, i) => new window.AMap.Marker({
     position: [p.lon, p.lat],
     title: p.name,
-    label: { content: `${i + 1} ${p.name}`, direction: "right" },
+    label: {
+      content: `<span style="display:inline-block;padding:2px 7px;border-radius:6px;` +
+        `background:rgba(9,16,14,.86);color:#DCEBE4;font-size:11px;` +
+        `border:1px solid rgba(53,194,174,.45);white-space:nowrap">${i + 1} ${p.name}</span>`,
+      direction: "right",
+    },
   }));
   map.add(markers);
   const line = new window.AMap.Polyline({

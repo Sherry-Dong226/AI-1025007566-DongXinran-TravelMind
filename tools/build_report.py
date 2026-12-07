@@ -30,7 +30,19 @@ CN = "宋体"
 CN_H = "黑体"
 EN = "Times New Roman"
 
-OUT = ROOT.parent / "数字经济2502_1025007566_董馨然_旅游规划智能体设计与实现.docx"
+# 封面个人信息不写进仓库：优先读 tools/cover.local.json（已 gitignore），
+# 没有就用占位符——公开仓库里不含学号等未脱敏数据，本地仍能生成正式封面。
+import json
+COVER = {"学院": "经济学院", "班级": "数字经济2502", "学号": "0000000000",
+         "姓名": "（见提交件）", "老师": "刘平峰", "日期": "2026 年 11 月"}
+_cover_file = Path(__file__).resolve().parent / "cover.local.json"
+if _cover_file.exists():
+    try:
+        COVER.update(json.loads(_cover_file.read_text(encoding="utf-8")))
+    except Exception:
+        pass
+
+OUT = ROOT.parent / f"{COVER['班级']}_{COVER['学号']}_{COVER['姓名']}_旅游规划智能体设计与实现.docx"
 
 
 # --------------------------------------------------------------------- 工具
@@ -202,12 +214,12 @@ for _ in range(3):
 
 info = [("大 作 业 题 目", "行知 TravelMind：多约束旅游规划智能体"),
         ("选  题  方  向", "选题二：旅游规划智能体"),
-        ("开  课  学  院", "经济学院"),
-        ("所  在  班  级", "数字经济2502"),
-        ("学      号", "1025007566"),
-        ("学      姓  名", "董馨然"),
-        ("指  导  老  师", "刘平峰"),
-        ("完  成  日  期", "2026 年 11 月")]
+        ("开  课  学  院", COVER["学院"]),
+        ("所  在  班  级", COVER["班级"]),
+        ("学      号", COVER["学号"]),
+        ("学      姓  名", COVER["姓名"]),
+        ("指  导  老  师", COVER["老师"]),
+        ("完  成  日  期", COVER["日期"])]
 for k, v in info:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -746,10 +758,10 @@ for r in refs:
 
 # ======================================================== 附录
 h1(doc, "附录 A　Git 仓库与运行说明")
-para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （私有仓库，"
-          "已按课程要求对教师开放协作权限；仓库名采用 ASCII 以符合 GitHub 命名规则，项目中文名“行知 TravelMind”"
-          "写在仓库简介中）。提交历史按“模型 → 数据 → 求解 → 智能体 → 界面 → 评测 → 文档”的顺序组织，"
-          "每次提交对应一个可独立验证的模块，便于回溯与复现。")
+para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind （公开仓库，"
+          "在线预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ ；仓库名采用 ASCII "
+          "以符合平台命名规则，项目中文名“行知 TravelMind”写在仓库简介中）。提交历史按“模型 → 数据 → 求解 → "
+          "智能体 → 界面 → 评测 → 文档”的顺序组织，每次提交对应一个可独立验证的模块，便于回溯与复现。")
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、export、pricing、llm、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")

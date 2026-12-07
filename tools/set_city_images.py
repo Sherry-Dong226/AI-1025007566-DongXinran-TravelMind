@@ -19,7 +19,7 @@ ATT = Path(r"C:\Users\ASUS\.dsh\attachments\v1\objects")
 PLAN = [
     ("beijing",   "北京", "e1/e19634ba8cd370085820e2285809505d4976c9297cdc2c948ffb755d5cca3316", 0.42, "中国尊 · 国贸 CBD 夜景"),
     ("shanghai",  "上海", "2e/2ec106fd504aad0116ad61251a69cb788061608f2c53b583f23bc3796fc8641f", 0.50, "外滩望陆家嘴夜景"),
-    ("guangzhou", "广州", "91/91949516eda1508ad8f19be9b6dce8adbab3a0eed9ab5a273a2eb7526162e9e5", 0.40, "广州塔"),
+    ("guangzhou", "广州", "8f/8f187b8fb34515245bab1598c23782fc39842b8ea2b1c5f90f3f656f5270e665", 0.50, "广州塔 · 珠江新城夜景"),
     ("shenzhen",  "深圳", "80/802c099c8a51c88a2be90185ab38ef6ab4ce21a03fa0be55cdd3a22a45e99a87", 0.45, "福田 CBD · 平安金融中心夜景"),
     ("hongkong",  "香港", "69/6989bb3d2a4be5441c34ee2c02efee47cd71e6fea7a6024f3726f03cb8f624a8", 0.45, "维多利亚港夜景"),
     ("suzhou",    "苏州", "85/85a248d3300041acebbe5222ba90dbcee5faaf5bebbc23a992fe786eceacc7d1", 0.50, "东方之门夜景"),
@@ -32,7 +32,7 @@ PLAN = [
 ]
 
 W, H = 900, 1200          # 3:4 竖屏
-DUSK = {"guangzhou"}      # 需要压成"蓝调时刻"的城市
+DUSK: set[str] = set()    # 需要压成"蓝调时刻"的城市（当前全部是夜景，无需调色）
 
 
 def crop(im: Image.Image, anchor: float) -> Image.Image:
@@ -92,7 +92,7 @@ def main() -> None:
             lines.append(f"| {c['city']} | `{c['file']}` | {c['desc']} |")
     lines += [
         "", "处理方式：按城市墙的竖屏卡片（3:4，900×1200）裁切并压缩为 JPEG（quality 84）。",
-        "广州塔原图为白天竖图，额外做了蓝调压暗（仅调色，不改构图内容）。", "",
+        "全部照片均为夜景实拍，仅做 3:4 裁切与压缩。", "",
         "> 早期版本曾使用 Wikimedia Commons 的 CC 授权图片，现已全部替换；",
         "> 若后续公开发布，请自行确认这批图片的对外授权。",
     ]

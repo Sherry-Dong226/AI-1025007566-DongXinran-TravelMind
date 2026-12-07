@@ -72,6 +72,38 @@
     window.__TM_API = py.globals.get("api");
   }
 
+  /* ---------------- 高德 Web Key（同样只存在本机 localStorage） ---------------- */
+  const AMAP_KEY_STORE = "tm_amap_key";
+  const AMAP_SEC_STORE = "tm_amap_sec";
+  const getAmapKey = () => (localStorage.getItem(AMAP_KEY_STORE) || "").trim();
+  const getAmapSec = () => (localStorage.getItem(AMAP_SEC_STORE) || "").trim();
+
+  function mountAmapButton() {
+    const host = document.getElementById("topmeta");
+    if (!host) return;
+    const b = document.createElement("button");
+    b.style.cssText = "padding:5px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;" +
+      "background:rgba(255,255,255,.03);border:1px solid #223029;color:#93A69E";
+    const paint = () => {
+      const on = !!getAmapKey();
+      b.textContent = on ? "高德底图（本机）" : "配置高德";
+      b.style.color = on ? "#5CD8C5" : "#93A69E";
+      b.style.borderColor = on ? "rgba(53,194,174,.55)" : "#223029";
+    };
+    b.onclick = () => {
+      const k = prompt("填入高德 Web 端 Key（只存本机 localStorage；留空清除）。\n申请：console.amap.com → 应用管理 → 新建 Web 端 Key", getAmapKey());
+      if (k === null) return;
+      localStorage.setItem(AMAP_KEY_STORE, k.trim());
+      const s = prompt("（可选）安全密钥 securityJsCode，没有就留空：", getAmapSec());
+      if (s !== null) localStorage.setItem(AMAP_SEC_STORE, s.trim());
+      paint();
+      if (k.trim()) location.reload();
+    };
+    host.appendChild(b);
+    paint();
+  }
+  if (document.body) mountAmapButton(); else document.addEventListener("DOMContentLoaded", mountAmapButton);
+
   /* ---------------- 浏览器直连 DeepSeek（Key 只存在本机 localStorage） ---------------- */
   const KEY_STORE = "tm_llm_key";
   const MODEL = "deepseek-chat";
@@ -148,6 +180,22 @@
   window.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (!u.startsWith("/api/")) return realFetch(url, opts);
+    // /api/meta：把本机配置的高德 Key 注入进去，前端据此决定是否加载真底图
+    if (u.startsWith("/api/meta")) {
+      await window.TM_READY;
+      let body;
+      try {
+        body = window.__TM_API(u, "{}");
+      } catch (e) {
+        body = JSON.stringify({ error: "python: " + e.message });
+      }
+      try {
+        const d = JSON.parse(body);
+        d.amap = { enabled: !!getAmapKey(), key: getAmapKey(), security_code: getAmapSec(), version: "2.0" };
+        body = JSON.stringify(d);
+      } catch (e) { /* 原样返回 */ }
+      return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
+    }
     // 状态接口直接由前端回答：Key 存在与否只有浏览器知道
     if (u.startsWith("/api/llm/status")) {
       const body = JSON.stringify({

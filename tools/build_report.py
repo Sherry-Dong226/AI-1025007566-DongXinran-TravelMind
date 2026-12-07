@@ -823,7 +823,6 @@ para(doc, "演示视频：按 docs/演示视频脚本.md 录制（约 3 分钟�
           "查看对比与来源核验 → 导出 ics）。录屏文件随电子版一并提交；仓库内 docs/demo.gif 是同一流程的动图备份，"
           "可直接在 README 中预览。之所以把脚本也放进仓库，是为了让复现者能照着录出同样顺序的画面，"
           "避免出现“视频里演的和代码跑的不一致”。")
-figure(doc, FIG / "fig_qr_repo.png", "图 14　在线体验二维码：扫码直达已部署的完整版（travelmind-qz90.onrender.com）；学院 Git 平台建仓后可再补一枚仓库二维码", 6.2)
 para(doc, "在线完整版：https://travelmind-qz90.onrender.com ——部署在 Render（新加坡节点，免费档），"
           "仓库内 render.yaml 即部署描述文件，评审可直接打开体验：改需求、生成行程、查看预算与来源核验、触发重规划、导出 ics/md、"
           "调用高德导航；线上环境已启用 DeepSeek（deepseek-chat，用于话术润色与意图兜底）与高德 JS 底图（真地图，非示意图），"

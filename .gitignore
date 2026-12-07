@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -22,3 +22,5 @@ _edge_pdf/
 
 # 允许提交模板（真 key 仍然在 .env 里）
 !.env.example
+# 封面个人信息（含学号），只留在本地
+tools/cover.local.json

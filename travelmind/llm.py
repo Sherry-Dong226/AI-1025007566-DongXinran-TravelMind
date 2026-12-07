@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 import ssl
 import urllib.error
 import urllib.request
@@ -25,6 +27,26 @@ class LLMResponse:
     tokens: int = 0
     latency_ms: int = 0
 
+
+PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
+
+
+def _prompt_block(name: str, fallback: str) -> str:
+    """从 prompts/*.md 里取第一个 ``` 代码块作为提示词。
+
+    模板放在仓库里，评审能直接读到"到底喂了什么"，也方便改措辞而不动代码；
+    文件缺失或格式不对时退回内置默认值，保证功能不因缺文件而挂。
+    """
+    p = PROMPT_DIR / name
+    if not p.exists():
+        return fallback
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError:
+        return fallback
+    m = re.search(r"```(?:[a-zA-Z]*)\n(.*?)```", text, re.S)
+    body = (m.group(1) if m else "").strip()
+    return body or fallback
 
 class LLMClient:
     def __init__(self, api_key: str | None = None, base_url: str | None = None,
@@ -95,8 +117,9 @@ class LLMClient:
     # ------------------------------------------------------------------ 场景
     def classify_intent(self, text: str, labels: list[str]) -> Optional[str]:
         """意图兜底：只在规则置信度低时调用，输出必须落在给定标签内。"""
-        sys = ("你是意图分类器。只输出 JSON，形如 {\"intent\": \"<标签>\"}，"
-               f"标签只能取 {labels} 之一，不要解释。")
+        sys = _prompt_block("intent_classify.md",
+                            "你是意图分类器。只输出 JSON，形如 {\"intent\": \"<标签>\"}，"
+                            "标签只能取 {labels} 之一，不要解释。").replace("{{labels}}", str(labels)).replace("{labels}", str(labels))
         r = self.chat([{"role": "system", "content": sys},
                        {"role": "user", "content": text}], temperature=0, max_tokens=40, json_mode=True)
         if not r:
@@ -109,9 +132,10 @@ class LLMClient:
 
     def extract_ticket(self, page_text: str, poi_name: str) -> Optional[dict]:
         """从抓回来的页面正文里抽票价。只允许"抄"，不允许"算"——出来后还要做原文校验。"""
-        sys = ("你是一个信息抽取器。从给定网页正文中找出该景点的成人票价与儿童票价，"
-               "只输出 JSON：{\"adult\": 数字或null, \"child\": 数字或null, \"quote\": \"包含这些数字的原文片段（≤60字）\"}。"
-               "找不到就填 null。严禁猜测、严禁根据常识补全。")
+        sys = _prompt_block("ticket_extract.md",
+                            "你是一个信息抽取器。从给定网页正文中找出该景点的成人票价与儿童票价，"
+                            "只输出 JSON：{\"adult\": 数字或null, \"child\": 数字或null, \"quote\": \"包含这些数字的原文片段（≤60字）\"}。"
+                            "找不到就填 null。严禁猜测、严禁根据常识补全。")
         head = page_text[:4000]
         r = self.chat([{"role": "system", "content": sys},
                        {"role": "user", "content": f"景点：{poi_name}\n网页正文：\n{head}"}],
@@ -125,9 +149,10 @@ class LLMClient:
 
     def polish(self, text: str) -> Optional[str]:
         """话术润色：只改表达，不得引入新数字。调用方需自行比对数字集合是否一致。"""
-        sys = ("你是中文编辑。把下面的行程说明改得更口语、更自然，但必须满足："
-               "1) 不得新增或修改任何数字、金额、时间、地名；2) 不得添加原文没有的承诺；"
-               "3) 长度与原文相近；4) 直接输出正文，不要解释。")
+        sys = _prompt_block("polish.md",
+                            "你是中文编辑。把下面的行程说明改得更口语、更自然，但必须满足："
+                            "1) 不得新增或修改任何数字、金额、时间、地名；2) 不得添加原文没有的承诺；"
+                            "3) 长度与原文相近；4) 直接输出正文，不要解释。")
         r = self.chat([{"role": "system", "content": sys},
                        {"role": "user", "content": text}], temperature=0.4, max_tokens=600)
         return r.text.strip() if r and r.text.strip() else None

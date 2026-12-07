@@ -6,16 +6,21 @@
 仓库：<https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>
 **在线预览：<https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/>**
 
-## 想先看一眼效果？
+## 老师如何体验（三种方式，按省事程度排）
 
-| 方式 | 怎么做 | 说明 |
+| 方式 | 怎么做 | 能体验到什么 |
 |---|---|---|
-| **在线预览（最快）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 免安装，手机也能看；四个场景的真实结果 |
-| **离线预览** | 双击 `preview/index.html` | 不联网、不装 Python |
-| **完整版** | `python -m travelmind.server --port 8765`，浏览器打开 `http://127.0.0.1:8765` | 能对话、能重排、能同步实时价格、能点导航 |
-| **只看图** | `shots/ui_*.png` | 报告里图 5–13 的原图 |
+| **一键启动（推荐）** | 双击仓库根目录的 **`启动.bat`** | 自动检查环境、起服务、打开浏览器，**完整功能**：自然语言对话、CSP 排程、预算蒙特卡洛、来源核验、雨天/闭馆/预算重排、导出 ics/md、同步实时票价、高德导航 |
+| **在线预览（免安装）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 12 城已预生成的真实结果，可切换城市/页签、点导航；**只有查看，不能现场对话** |
+| **只看图** | `shots/ui_*.png`、报告图 4–13 | 各页签截图 |
 
-> `preview/index.html` 由 `python tools/build_preview.py` 生成，改代码后重跑即可；`gh-pages` 分支放的就是它。
+> 为什么不能给一个"点开就能对话"的公网网址：这是纯 Python 后端（约束求解 + 抓取校验 + 大模型兜底），
+> GitHub Pages 只能托管静态文件。要让老师在线上用完整功能，需要一台能跑 Python 的主机
+> （Render / Railway / 学院服务器，部署说明见第 1 节末尾）。当前 `启动.bat` 是门槛最低的方式。
+
+### 架构
+
+![架构图](docs/figures/fig_arch.png)
 
 ## 高德地图接入
 
@@ -64,6 +69,34 @@ python -m travelmind.evaluator
 - `DEEPSEEK_API_KEY` 只从环境变量或本地 `.env` 读，`.env` 已在 `.gitignore` 里，**不会进仓库**；
 - 生成报告图表额外需要 `Pillow`、`python-docx`（仅构建文档时用）；
 - 截图脚本 `tools/shots.ps1` 依赖本机 Edge（headless 渲染）。
+
+### 部署到一台能跑 Python 的机器（可选）
+
+```bash
+# 任何支持 Python 的 PaaS（Render / Railway / 学院服务器）都适用
+pip install -r requirements.txt   # 运行时无依赖，此文件仅列构建期依赖；也可跳过
+python -m travelmind.server --port $PORT     # 平台一般通过 $PORT 注入端口
+```
+
+- 建议只开放演示账号可用的范围：本系统没有登录与写入，只有 GET 静态资源和几个 POST 计算接口；
+- 若要开大模型功能，在平台的环境变量里配 `DEEPSEEK_API_KEY`，不要写进代码或镜像；
+- 若配置了 `AMAP_KEY`，把它当成公开信息即可（前端 Key 本来就会出现在页面里）。
+
+---
+
+## 提示词模板
+
+所有喂给大模型的提示词都在 `prompts/` 下，代码里由 `travelmind/llm.py::_prompt_block()` 实际读取
+（文件缺失时才回退到内置默认值），所以"仓库里写的"和"运行时用的"是同一份：
+
+| 文件 | 用途 | 调用时机 |
+|---|---|---|
+| `prompts/intent_classify.md` | 意图兜底分类 | 规则置信度 < 0.5 时 |
+| `prompts/ticket_extract.md` | 从网页正文抽票价 | 正则抽不到成人价时 |
+| `prompts/polish.md` | 回复话术润色 | 用户显式要求润色时 |
+
+三条提示词都带"禁止推测/禁止改数字/找不到就填 null"的硬约束，并且在代码侧还有二次校验
+（原文子串定位、数字集合比对），不依赖模型自觉。
 
 ---
 
@@ -202,7 +235,27 @@ shots/                 运行界面截图
 报告中的指标从 `eval/results.json` 读取，未手工修改。数据文件中的票价与时间来自公开网页抓取或人工整理，
 未由模型生成。详见报告附录 E。
 
-## 10. 已知局限
+## 10. 提交合规自查
+
+对照课程《提交要求》第六条逐项核对（截至 2026-12-07）：
+
+| 课程要求 | 现状 | 说明 |
+|---|---|---|
+| README：简介 / 架构图 / 功能清单 / 运行部署 / 数据来源 / AI 声明 | ✅ | 六个部分都在，架构图见上方 `docs/figures/fig_arch.png` |
+| 源代码 | ✅ | `travelmind/` + `web/`，纯标准库可跑 |
+| 提示词模板文件 | ✅ | `prompts/` 三个模板，代码实际读取 |
+| 测试用例与测试记录 | ✅ | `travelmind/data/testcases.json`（22 条）+ `eval/results.json` + `eval/eval_report.md` |
+| 仓库地址写入报告附录 | ✅ | 报告附录 A |
+| 严禁密钥 / 未脱敏个人数据 | ✅ | `.env`、`tools/cover.local.json` 均已 gitignore；仓库内无 `sk-` 字串 |
+| 不少于 6 次有效 commit | ✅ | 27 次，均为本人账号 |
+| **commit 时间跨度 ≥ 2 周** | ⚠️ | 目前 11-30 至 12-07，**仅 8 天**。补救只能在之后继续做真实提交，不能改时间戳 |
+| **学院 Git 服务器建仓** | ⚠️ | 尚未创建；需在学院平台建仓后 `git remote add school <地址> && git push --mirror school` |
+| **仓库命名 `课程号-学号-姓名-项目名`** | ⚠️ | GitHub 上用的是 `AI-1025007566-DongXinran-TravelMind`；学院平台建仓时按 `AI-1025007566-董馨然-旅游规划智能体` 命名即可 |
+
+> 关于个人数据：README 与代码里去掉了学号（仓库名本身含学号是课程要求，无法避免）；
+> 报告封面信息放在本地 `tools/cover.local.json`，仓库里只有占位符。
+
+## 11. 已知局限
 
 1. 在线核验率仍不高（768 条字段中 25 条 verified，覆盖 13 个点位）；实时同步只对配置了来源的少数点位生效，且依赖目标页面能被抓到（迪士尼是 JS 渲染，抓不到就保持快照）；
 2. 核验结果不会自动过期：上博 148 元是特展价、迪士尼是动态日历票价，展期一过就该改；
@@ -210,6 +263,6 @@ shots/                 运行界面截图
 4. 偏好权重为人工设定，缺少数据驱动标定；
 5. 双城联游的"重规划"会重排整单（单城才做冻结），因为跨城日期一动，前后两段都会变。
 
-## 11. 许可证
+## 12. 许可证
 
 代码 MIT；第三方数据版权归原来源网站所有，仅作学习研究使用。

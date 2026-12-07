@@ -71,7 +71,7 @@ async function boot() {
 }
 
 /* ------------------------------- 城市墙 ------------------------------- */
-// 每座城市配一张地标图（Wikimedia Commons，CC 授权，见 /img/cities/CREDITS.md）
+// 每座城市配一张地标图（作者提供，说明见 img/cities/CREDITS.md）
 const CITY_TAG = {
   beijing: "中国尊 · 天坛 · 胡同",
   shanghai: "外滩 · 陆家嘴",
@@ -103,7 +103,7 @@ function renderCityWall() {
   if (!wall || !META) return;
   wall.innerHTML = orderCities(META.cities).map((c) => `
     <div class="citycard" data-code="${c.code}" title="点击生成 ${esc(c.name)} 行程">
-      <img src="/img/cities/${c.code}.jpg" alt="${esc(c.name)}地标" loading="lazy">
+      <img src="img/cities/${c.code}.jpg" alt="${esc(c.name)}地标" loading="lazy">
       <div class="cc-badge">${esc(c.short || "")}</div>
       <div class="cc-body">
         <div class="cc-name">${esc(c.name)}</div>

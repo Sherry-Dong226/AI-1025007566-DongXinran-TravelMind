@@ -1,0 +1,19 @@
+# Render 部署蓝图：一键把完整版跑成公网地址
+# 用法：打开 https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind
+# 登录 GitHub 后点 Apply，等 1–2 分钟即可拿到 https://<服务名>.onrender.com
+
+services:
+  - type: web
+    name: travelmind
+    runtime: python
+    plan: free
+    buildCommand: "python tools/build_data.py"
+    startCommand: "python -m travelmind.server --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: LLM_ENABLED
+        value: "0"          # 默认关掉大模型；在面板里改成 1 并填 Key 才会启用
+      - key: PRICE_TTL_HOURS
+        value: "24"
+    autoDeploy: true

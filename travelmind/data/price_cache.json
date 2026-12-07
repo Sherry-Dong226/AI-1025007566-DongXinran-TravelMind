@@ -4,7 +4,7 @@
     "price_child": 0.0,
     "source_name": "故宫博物院·在线订票",
     "url": "https://ticket.dpm.org.cn/",
-    "fetched_at": "2026-12-07T14:36:58+08:00",
+    "fetched_at": "2026-12-07T15:12:23+08:00",
     "quote": "（1）每年4月1日至10月31日为旺季，门票60元/人； （2）每年11月1日至次年3月3",
     "method": "regex"
   }

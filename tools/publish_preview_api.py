@@ -67,7 +67,8 @@ def main() -> None:
     st, commit = call(f"/git/commits/{head}")
     base = commit["tree"]["sha"]
 
-    st, tree = call("/git/trees", "POST", {"base_tree": base, "tree": entries})
+    # 不基于旧 tree：整棵替换，这样删掉的文件（例如早期的 /app/）会真正从分支上消失
+    st, tree = call("/git/trees", "POST", {"tree": entries})
     if st not in (200, 201):
         print("tree fail", st, tree)
         sys.exit(5)

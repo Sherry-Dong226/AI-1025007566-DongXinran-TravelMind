@@ -22,6 +22,14 @@ WEB = ROOT / "web"
 OUT = ROOT / "preview"
 OUT.mkdir(exist_ok=True)
 
+CITY_TEXT = "{name}3天，两个人，预算6000，想看有代表性的地方，节奏正常"
+CITY_TAG = {
+    "beijing": "中国尊 · 天坛 · 胡同", "shanghai": "外滩 · 陆家嘴", "guangzhou": "广州塔 · 珠江夜景",
+    "shenzhen": "福田 CBD · 深圳湾", "hongkong": "维多利亚港夜景", "wuhan": "长江大桥 · 江汉关",
+    "changsha": "五一广场 · 夜宵", "nanjing": "新街口 · 秦淮河", "suzhou": "东方之门 · 园林",
+    "chengdu": "IFS · 春熙路", "chongqing": "洪崖洞 · 山城夜景", "hangzhou": "西湖 · 湖滨夜景",
+}
+
 SCENARIOS = [
     ("family", "亲子线", "12月5日到7日带6岁孩子去深圳玩3天，预算8000，想看海和动物，别太赶，必去世界之窗"),
     ("photo", "摄影线", "两个人去深圳3天，预算4500，喜欢摄影，要拍日落和城市夜景，节奏正常"),
@@ -62,14 +70,27 @@ def geo_of(plan: dict) -> dict:
 
 def main() -> None:
     agent = TravelAgent()
-    data = {"scenarios": [], "generated_at": ""}
+    data = {"scenarios": [], "special": [], "generated_at": ""}
     for key, label, text in SCENARIOS:
         r = agent.handle(text)
         plan = r["plan"]
-        data["scenarios"].append({
+        data["special"].append({
             "key": key, "label": label, "input": text,
             "plan": plan, "geo": geo_of(plan),
             "budget": r.get("budget_sim"),
+        })
+
+    # 12 座城市各烤一份 3 天方案，供城市墙切换
+    from travelmind.data_loader import DataStore
+    store = DataStore()
+    for code, city in store.cities.items():
+        name = getattr(city, "name", code)
+        text = CITY_TEXT.format(name=name)
+        r = agent.handle(text)
+        data["scenarios"].append({
+            "key": code, "label": name, "input": text, "kind": "city",
+            "tag": CITY_TAG.get(code, ""), "img": f"img/cities/{code}.jpg",
+            "plan": r["plan"], "geo": geo_of(r["plan"]), "budget": r.get("budget_sim"),
         })
 
     # 雨天重排：同一会话里跑两步，产出 before/diff
@@ -83,6 +104,16 @@ def main() -> None:
     }
     from datetime import datetime
     data["generated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    # 图片随页面一起发布（Pages 与本地双击都按相对路径取）
+    import shutil
+    src_img = WEB / "img" / "cities"
+    dst_img = OUT / "img" / "cities"
+    dst_img.mkdir(parents=True, exist_ok=True)
+    for f in src_img.glob("*.jpg"):
+        shutil.copy2(f, dst_img / f.name)
+    if (src_img / "CREDITS.md").exists():
+        shutil.copy2(src_img / "CREDITS.md", dst_img / "CREDITS.md")
 
     css = (WEB / "style.css").read_text(encoding="utf-8")
     html = TEMPLATE.replace("__CSS__", css).replace(
@@ -122,6 +153,8 @@ __CSS__
 
 <main class="layout" style="grid-template-columns:minmax(0,1fr)">
   <section class="stage">
+    <div class="citywall-head"><h2>选一座城市</h2><span>12 城 · 点卡片切换</span></div>
+    <div class="citywall" id="citywall"></div>
     <div class="banner">
       这是 <b>静态快照</b>：四个场景的结果在构建时就跑好了，所以不需要后端、不联网。
       要看能对话、能重排、能同步实时价格的完整版，运行 <code>python -m travelmind.server --port 8765</code>。
@@ -162,16 +195,34 @@ const amapRoute = (pts) => {
 
 let CUR = DATA.scenarios[0], TAB = "plan";
 
+function setCur(s) {
+  CUR = s;
+  TAB = "plan";
+  $$("#tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tab === "plan"));
+  $$(".citycard").forEach((x) => x.classList.toggle("active", x.dataset.key === s.key));
+  $$("#scen button").forEach((x) => x.classList.toggle("active", x.dataset.key === s.key));
+  render();
+}
+
 function boot() {
-  const all = [...DATA.scenarios, DATA.rain];
-  $("#scen").innerHTML = all.map((s, i) =>
-    `<button data-i="${i}" class="${i === 0 ? "active" : ""}">${esc(s.label)}</button>`).join("");
+  const cities = DATA.scenarios;
+  const specials = [...DATA.special, DATA.rain];
+  $("#citywall").innerHTML = cities.map((s) => `
+    <div class="citycard" data-key="${s.key}">
+      <img src="${s.img}" alt="${esc(s.label)}地标" loading="lazy">
+      <div class="cc-badge">城市</div>
+      <div class="cc-body"><div class="cc-name">${esc(s.label)}</div>
+      <div class="cc-meta">${esc(s.tag || "")}</div></div>
+    </div>`).join("");
+  $$(".citycard").forEach((el) => el.onclick = () => {
+    const s = cities.find((x) => x.key === el.dataset.key);
+    if (s) setCur(s);
+  });
+  $("#scen").innerHTML = specials.map((s) =>
+    `<button data-key="${s.key}">${esc(s.label)}</button>`).join("");
   $$("#scen button").forEach((b) => b.onclick = () => {
-    $$("#scen button").forEach((x) => x.classList.toggle("active", x === b));
-    CUR = all[+b.dataset.i];
-    TAB = "plan";
-    $$("#tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tab === "plan"));
-    render();
+    const s = specials.find((x) => x.key === b.dataset.key);
+    if (s) setCur(s);
   });
   $$("#tabs button").forEach((b) => b.onclick = () => {
     TAB = b.dataset.tab;
@@ -179,7 +230,7 @@ function boot() {
     render();
   });
   $("#topmeta").innerHTML = [
-    `<span class="pill"><b>${all.length}</b> 个场景</span>`,
+    `<span class="pill"><b>${cities.length}</b> 座城市</span>`,
     `<span class="pill">生成于 <b>${esc((DATA.generated_at || "").slice(0, 16))}</b></span>`,
   ].join("");
   $("#footstat").textContent = "静态快照，不含实时请求";
@@ -280,7 +331,7 @@ function drawCity(svg, pts, label) {
   const offY = padT + ((H - padT - padB) - spanLat * scale) / 2;
   const x = (lon) => offX + (lon - minLon) * scale;
   const y = (lat) => H - offY - (lat - minLat) * scale;
-  let g = `<rect width="${W}" height="${H}" fill="#f5faf9"/>`;
+  let g = `<rect width="${W}" height="${H}" fill="#0A1210"/>`;
   const days = [...new Set(pts.map((p) => p.day))].sort((a, b) => a - b);
   days.forEach((di) => {
     const seg = pts.filter((p) => p.day === di);
@@ -292,10 +343,10 @@ function drawCity(svg, pts, label) {
     const color = DAY_COLORS[p.day % 5];
     g += `<circle cx="${x(p.lon)}" cy="${y(p.lat)}" r="10" fill="#fff" stroke="${color}" stroke-width="2.2"/>
       <text x="${x(p.lon)}" y="${y(p.lat) + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="${color}">${i + 1}</text>
-      <text x="${x(p.lon) + 15}" y="${y(p.lat) + 4}" font-size="11" fill="#1f3d38"
-        paint-order="stroke" stroke="#f5faf9" stroke-width="3">${esc(p.name.slice(0, 10))}</text>`;
+      <text x="${x(p.lon) + 15}" y="${y(p.lat) + 4}" font-size="11" fill="#DCEBE4"
+        paint-order="stroke" stroke="#0A1210" stroke-width="3">${esc(p.name.slice(0, 10))}</text>`;
   });
-  g += `<text x="${padL - 20}" y="18" font-size="11.5" fill="#6b807c">${esc(label)} · 路线示意（非导航地图）</text>`;
+  g += `<text x="${padL - 20}" y="18" font-size="11.5" fill="#7E948C">${esc(label)} · 路线示意（非导航地图）</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.style.width = "100%";
   svg.innerHTML = g;

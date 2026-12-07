@@ -1,7 +1,7 @@
 /* 行知 TravelMind 前端：纯原生 JS，无构建依赖 */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const DAY_COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#9d174d", "#4d7c0f"];
+const DAY_COLORS = ["#35C2AE", "#E0A45C", "#86ADE4", "#E39BC4", "#A8D26A"];
 
 let META = null;
 let STATE = { result: null, tab: "plan", demo: null, sync: null, llm: null };
@@ -31,6 +31,8 @@ async function boot() {
     const pricePill = `<span class="pill">实时价 <b>${pr.live || 0}</b> 条</span>`;
     $("#topmeta").insertAdjacentHTML("beforeend", pill + pricePill);
   } catch (e) { /* 忽略 */ }
+
+  renderCityWall();
 
   const chips = [
     "深圳3天亲子游，预算8000，必去世界之窗",
@@ -68,8 +70,56 @@ async function boot() {
   }
 }
 
-async function run(text) {
-  const q = text || $("#q").value.trim();
+/* ------------------------------- 城市墙 ------------------------------- */
+// 每座城市配一张地标图（Wikimedia Commons，CC 授权，见 /img/cities/CREDITS.md）
+const CITY_TAG = {
+  beijing: "中国尊 · 天坛 · 胡同",
+  shanghai: "外滩 · 陆家嘴",
+  guangzhou: "广州塔 · 珠江夜景",
+  shenzhen: "福田 CBD · 深圳湾",
+  hongkong: "维多利亚港夜景",
+  wuhan: "长江大桥 · 江汉关",
+  changsha: "五一广场 · 夜宵",
+  nanjing: "新街口 · 秦淮河",
+  suzhou: "东方之门 · 园林",
+  chengdu: "IFS · 春熙路",
+  chongqing: "洪崖洞 · 山城夜景",
+  hangzhou: "西湖 · 湖滨夜景",
+};
+
+function renderCityWall() {
+  const wall = $("#citywall");
+  if (!wall || !META) return;
+  wall.innerHTML = META.cities.map((c) => `
+    <div class="citycard" data-code="${c.code}" title="点击生成 ${esc(c.name)} 行程">
+      <img src="/img/cities/${c.code}.jpg" alt="${esc(c.name)}地标" loading="lazy">
+      <div class="cc-badge">${esc(c.short || "")}</div>
+      <div class="cc-body">
+        <div class="cc-name">${esc(c.name)}</div>
+        <div class="cc-meta">${esc(CITY_TAG[c.code] || "")}</div>
+      </div>
+    </div>`).join("");
+  wall.querySelectorAll(".citycard").forEach((el) => {
+    el.onclick = () => pickCity(el.dataset.code);
+  });
+}
+
+function highlightCity(code) {
+  document.querySelectorAll(".citycard").forEach((el) => {
+    el.classList.toggle("active", el.dataset.code === code);
+  });
+}
+
+function pickCity(code) {
+  const c = (META.cities || []).find((x) => x.code === code);
+  if (!c) return;
+  highlightCity(code);
+  const q = `${c.name}3天，两个人，预算6000，想看有代表性的地方，节奏正常`;
+  $("#q").value = q;
+  run(q);
+}
+
+async function run(text) {  const q = text || $("#q").value.trim();
   if (!q) return;
   setBusy(true);
   try {
@@ -114,7 +164,7 @@ function renderReply(d) {
 }
 
 function renderEmpty() {
-  $("#view").innerHTML = `<div style="color:#6b807c;padding:30px 6px">尚未生成行程。输入需求并点击「生成行程」，或点击左侧示例按钮。</div>`;
+  $("#view").innerHTML = `<div style="color:#7E948C;padding:30px 6px">尚未生成行程。输入需求并点击「生成行程」，或点击左侧示例按钮。</div>`;
 }
 
 function renderView() {
@@ -122,6 +172,8 @@ function renderView() {
   if (!d || !d.plan) { renderEmpty(); return; }
   const fn = { plan: renderPlan, budget: renderBudget, prov: renderProv, diff: renderDiff, trace: renderTrace }[STATE.tab];
   $("#view").innerHTML = fn(d);
+  const reqCity = (d.plan && d.plan.request) ? (d.plan.request.city || (d.plan.request.cities || [])[0]) : "";
+  if (reqCity) highlightCity(reqCity);
   if (STATE.tab === "plan") {
     drawMaps(d);
     $$("[data-export]").forEach((b) => { b.onclick = () => exportFile(b.dataset.export); });
@@ -260,7 +312,7 @@ function renderDay(day, i) {
       <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""} ${routeLink}</div>
     </div>
     <div class="day-body">${rows || '<div class="d2">当日无安排</div>'}
-      <div class="meta" style="margin-top:8px;font-size:11.5px;color:#5d6f6b">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h · 接驳 ${day.travel_min} 分</div>
+      <div class="meta" style="margin-top:8px;font-size:11.5px;color:#7E948C">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h · 接驳 ${day.travel_min} 分</div>
     </div></div>`;
 }
 
@@ -347,8 +399,8 @@ function drawCityMap(svg, pts, cityLabel) {
   const y = (lat) => H - offY - (lat - minLat) * scale;
 
   let g = `<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e6efec" stroke-width="1"/></pattern></defs>
-    <rect width="${W}" height="${H}" fill="#f5faf9"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`;
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1B2A24" stroke-width="1"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="#0A1210"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`;
 
   const days = [...new Set(pts.map((p) => p.day))].sort((a, b) => a - b);
   days.forEach((di) => {
@@ -375,13 +427,13 @@ function drawCityMap(svg, pts, cityLabel) {
     const pick = cands.find((c) => !hit(c.b)) || cands[3];
     boxes.push(pick.b);
     boxes.push({ x1: cx - 11, x2: cx + 11, y1: cy - 11, y2: cy + 11 });
-    g += `<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="${color}" stroke-width="2.4"/>
+    g += `<circle cx="${cx}" cy="${cy}" r="11" fill="#0F1A17" stroke="${color}" stroke-width="2.4"/>
           <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${color}">${i + 1}</text>
-          <text x="${pick.tx}" y="${pick.ty}" font-size="11.5" fill="#1f3d38"
-                paint-order="stroke" stroke="#f5faf9" stroke-width="3.2" stroke-linejoin="round">${esc(text)}</text>`;
+          <text x="${pick.tx}" y="${pick.ty}" font-size="11.5" fill="#E4F1EB"
+                paint-order="stroke" stroke="#0A1210" stroke-width="3.4" stroke-linejoin="round">${esc(text)}</text>`;
   });
 
-  g += `<text x="${padL - 24}" y="20" font-size="11.5" fill="#6b807c">${esc(cityLabel)} · 路线示意（非导航地图，坐标为人工整理 ±500m）</text>`;
+  g += `<text x="${padL - 24}" y="20" font-size="11.5" fill="#7E948C">${esc(cityLabel)} · 路线示意（非导航地图，坐标为人工整理 ±500m）</text>`;
   days.forEach((di, k) => {
     const lx = W - 104, ly = 46 + k * 20;
     g += `<rect x="${lx}" y="${ly - 7}" width="14" height="3" rx="1.5" fill="${DAY_COLORS[di % 5]}"/>
@@ -414,7 +466,7 @@ function renderBudget(d) {
     <p>点估计 <b>¥${fmt(sim.base)}</b> · 区间 <b>¥${fmt(sim.low)} – ¥${fmt(sim.high)}</b> · 中位数 ¥${fmt(sim.p50)} · P90 ¥${fmt(sim.p90)}</p>
     <p>超出预算概率 <b style="color:${over > 60 ? "#b91c1c" : over > 25 ? "#b45309" : "#15803d"}">${over.toFixed(0)}%</b>
        ${sim.budget ? `（预算 ¥${fmt(sim.budget)}，余量 ¥${fmt(sim.headroom)}）` : ""}</p>
-    <p style="color:#6b807c">${esc(sim.note || "")}</p>
+    <p style="color:#7E948C">${esc(sim.note || "")}</p>
   </div>
   <table style="margin-top:14px"><thead><tr><th>类别</th><th>明细</th><th class="num">金额</th><th>计算依据</th><th>来源状态</th></tr></thead>
     <tbody>${rows}</tbody>
@@ -443,10 +495,10 @@ function renderProv(d) {
   <div class="risk" style="margin-bottom:12px">
     <h4>数据可信度总览</h4>
     <p>行程涉及 <b>${prov.fields}</b> 个票价/时间字段：已核验 <b>${prov.verified}</b> 个，未核实 <b>${prov.unverified}</b> 个，覆盖率 <b>${((prov.coverage || 0) * 100).toFixed(1)}%</b>。</p>
-    <p style="color:#6b807c">${esc(prov.disclaimer || "")}</p>
+    <p style="color:#7E948C">${esc(prov.disclaimer || "")}</p>
   </div>
   <table><thead><tr><th>景点</th><th>日期</th><th class="num">当日门票</th><th>状态</th><th>标记</th></tr></thead><tbody>${trs}</tbody></table>
-  <p style="margin-top:10px;font-size:12px;color:#6b807c">点「同步实时价格」会去抓景点官网/政府页面，抽到的价格必须能在页面原文里找到才落库；抓不到的保持 ⚠，不会拿推测值补。</p>`;
+  <p style="margin-top:10px;font-size:12px;color:#7E948C">点「同步实时价格」会去抓景点官网/政府页面，抽到的价格必须能在页面原文里找到才落库；抓不到的保持 ⚠，不会拿推测值补。</p>`;
 }
 
 function renderSyncBlock(sync) {
@@ -463,13 +515,13 @@ function renderSyncBlock(sync) {
     <h4>本次实时同步：成功 ${sync.live || 0} 条，失败 ${sync.failed || 0} 条</h4>
     <p>缓存 ${fr.cached_pois || 0} 个点位，有效期 ${fr.ttl_hours || 24} 小时；到期后自动降级为「已过期」，不会继续显示成实时价。</p>
     <table style="margin-top:8px"><thead><tr><th>景点</th><th class="num">成人价</th><th>状态</th><th>来源</th><th>抓取时间</th><th>说明</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" style="color:#6b807c">没有可同步的点位（方案里都是免费景点，或来源未配置）</td></tr>'}</tbody></table>
+      <tbody>${rows || '<tr><td colspan="6" style="color:#7E948C">没有可同步的点位（方案里都是免费景点，或来源未配置）</td></tr>'}</tbody></table>
   </div>`;
 }
 
 /* -------------------------------- 重规划对比 ------------------------------ */
 function renderDiff(d) {
-  if (!d.before) return `<div style="color:#6b807c;padding:24px 6px">本次没有重规划对比数据。点击左侧「雨天重排 / 闭馆重排 / 压缩预算」可触发。</div>`;
+  if (!d.before) return `<div style="color:#7E948C;padding:24px 6px">本次没有重规划对比数据。点击左侧「雨天重排 / 闭馆重排 / 压缩预算」可触发。</div>`;
   const b = d.before, a = d.plan;
   const col = (plan, title) => `
     <div class="diffcol"><h4>${title} · v${plan.version} · ¥${fmt(plan.total_cost)}</h4>
@@ -491,7 +543,7 @@ function renderTrace(d) {
       <div class="s">${esc(s.step)}</div><div class="d">${esc(s.detail || s.order || s.method || "")}</div></div>`).join("");
   const tools = META.tools.map((t) => `<span class="tag info">${esc(t.name)}</span>`).join(" ");
   return `<div style="margin-bottom:10px;font-size:12.5px;color:#3f5c57">已注册工具：${tools}</div>
-    <div class="trace">${rows || '<div style="color:#6b807c">无轨迹</div>'}</div>`;
+    <div class="trace">${rows || '<div style="color:#7E948C">无轨迹</div>'}</div>`;
 }
 
 /* --------------------------------- 交互 --------------------------------- */

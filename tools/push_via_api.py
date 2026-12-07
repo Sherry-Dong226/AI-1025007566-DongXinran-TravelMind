@@ -63,7 +63,19 @@ def main() -> None:
     base_tree = commit["tree"]["sha"]
     print("remote head", remote_head[:7])
 
-    changed = [p for p in git("diff", "--name-only", remote_head, "HEAD").splitlines() if p.strip()]
+    # 不能拿远端提交做 git diff（本地可能没有这个对象），
+    # 改成"逐个文件比 blob 哈希"：git hash-object 的 sha 与 GitHub 的 blob sha 同一套算法。
+    st, rtree = call(f"/git/trees/{base_tree}?recursive=1")
+    remote_blobs = {t["path"]: t["sha"] for t in rtree.get("tree", []) if t["type"] == "blob"}
+    local_files = [p for p in git("ls-files").splitlines() if p.strip()]
+    changed = []
+    for rel in local_files:
+        f = ROOT / rel
+        if not f.exists():
+            continue
+        local_sha = git("hash-object", str(f))
+        if remote_blobs.get(rel.replace("\\", "/")) != local_sha:
+            changed.append(rel)
     if not changed:
         print("no changes")
         return

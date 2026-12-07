@@ -1,0 +1,122 @@
+{
+  "shenzhen": {
+    "city": "深圳",
+    "file": "shenzhen.jpg",
+    "title": "File:Shenzhen at Night - panoramio - A J Butler.jpg",
+    "artist": "A J Butler",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shenzhen_at_Night_-_panoramio_-_A_J_Butler.jpg",
+    "query": "manual pick"
+  },
+  "beijing": {
+    "city": "北京",
+    "file": "beijing.jpg",
+    "title": "File:Beijing CBD 2015 September (night).jpg",
+    "artist": "Morio",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABeijing_CBD_2015_September_%28night%29.jpg",
+    "query": "Beijing CBD night"
+  },
+  "shanghai": {
+    "city": "上海",
+    "file": "shanghai.jpg",
+    "title": "File:Blue hour view of the Bund from the Shanghai World Financial Center dllu.jpg",
+    "artist": "Dllu",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABlue_hour_view_of_the_Bund_from_the_Shanghai_World_Financial_Center_dllu.jpg",
+    "query": "The Bund night Shanghai"
+  },
+  "guangzhou": {
+    "city": "广州",
+    "file": "guangzhou.jpg",
+    "title": "File:Canton Tower at night Guangzhou 2024 dllu.jpg",
+    "artist": "Daniel Lu (User:dllu)",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACanton_Tower_at_night_Guangzhou_2024_dllu.jpg",
+    "query": "Canton Tower night"
+  },
+  "hongkong": {
+    "city": "香港",
+    "file": "hongkong.jpg",
+    "title": "File:International Commerce Centre on Victoria Harbour.jpg",
+    "artist": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File%3AInternational_Commerce_Centre_on_Victoria_Harbour.jpg",
+    "query": "Victoria Harbour night"
+  },
+  "wuhan": {
+    "city": "武汉",
+    "file": "wuhan.jpg",
+    "title": "File:Second Wuhan Yangtze River Bridge at night in 2023.jpg",
+    "artist": "Zheng Zhou",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASecond_Wuhan_Yangtze_River_Bridge_at_night_in_2023.jpg",
+    "query": "Wuhan Yangtze River Bridge night"
+  },
+  "changsha": {
+    "city": "长沙",
+    "file": "changsha.jpg",
+    "title": "File:Traffic. - Flickr - @yakobusan Jakob Montrasio.jpg",
+    "artist": "Jakob Montrasio from Heidelberg, Germany",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Traffic._-_Flickr_-_@yakobusan_Jakob_Montrasio.jpg",
+    "query": "manual pick"
+  },
+  "nanjing": {
+    "city": "南京",
+    "file": "nanjing.jpg",
+    "title": "File:Xinjiekou night view.jpg",
+    "artist": "Kinden Kuo from Taipei, Taiwan",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3AXinjiekou_night_view.jpg",
+    "query": "Nanjing Xinjiekou night"
+  },
+  "suzhou": {
+    "city": "苏州",
+    "file": "suzhou.jpg",
+    "title": "File:Gate of the Orient and Global 188 at night.JPG",
+    "artist": "Makecat",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3AGate_of_the_Orient_and_Global_188_at_night.JPG",
+    "query": "Gate of the Orient night"
+  },
+  "chengdu": {
+    "city": "成都",
+    "file": "chengdu.jpg",
+    "title": "File:Night View of IFS Chengdu Mall Entrance and Tower.jpg",
+    "artist": "来斤小仓鼠吧",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3ANight_View_of_IFS_Chengdu_Mall_Entrance_and_Tower.jpg",
+    "query": "Chengdu IFS night"
+  },
+  "chongqing": {
+    "city": "重庆",
+    "file": "chongqing.jpg",
+    "title": "File:Hongyadong night lights Chongqing.jpg",
+    "artist": "Lianguanlun",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHongyadong_night_lights_Chongqing.jpg",
+    "query": "Hongyadong night"
+  },
+  "hangzhou": {
+    "city": "杭州",
+    "file": "hangzhou.jpg",
+    "title": "File:West Lake at night in Hangzhou.jpg",
+    "artist": "Joaquín Salido",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWest_Lake_at_night_in_Hangzhou.jpg",
+    "query": "West Lake night Hangzhou"
+  }
+}

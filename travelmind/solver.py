@@ -52,6 +52,8 @@ class SolveOptions:
     must_go_override: Optional[list[str]] = None
     frozen: dict = field(default_factory=dict)   # {day_index: [poi_id, ...]} 重规划时冻结的天
     hotel_id: Optional[str] = None
+    prefer_cheap_hotel: bool = False      # 预算吃紧时强制选同城最便宜的住宿
+    reserve_ratio: float = 0.08           # 弹性预备金比例，预算修复时可以调低
     seed: int = 7
     compare_routes: bool = True
 
@@ -429,6 +431,7 @@ def build_budget(
     hotel: Optional[dict],
     inter: Optional[IntercityOption],
     store: DataStore,
+    reserve_ratio: float = 0.08,
 ) -> list[BudgetLine]:
     lines: list[BudgetLine] = []
     party = req.party_size()
@@ -461,7 +464,7 @@ def build_budget(
     lines.append(BudgetLine("市内交通", "地铁/打车分摊", round(inner, 0), "按每日接驳次数估算", "≈ 估算"))
 
     subtotal = sum(l.amount for l in lines)
-    reserve = round(subtotal * 0.08, 0)
+    reserve = round(subtotal * (0.0 if reserve_ratio is None else reserve_ratio), 0)
     lines.append(BudgetLine("弹性预备金", "突发/浮动 8%", reserve, "门票与住宿价格波动、临时打车", "≈ 估算"))
     return lines
 
@@ -502,7 +505,7 @@ def solve(
     if hotel is None:
         hotel = pick_hotel(store, req, shortlist)
     # 预算偏紧时默认降到最便宜的一档住宿（"先降住宿、再减门票"的降级顺序）
-    if hotel and req.budget <= 4500 and not opts.hotel_id:
+    if hotel and (opts.prefer_cheap_hotel or req.budget <= 4500) and not opts.hotel_id:
         same_city = [h for h in store.hotels if h.get("city") == req.city]
         if same_city:
             hotel = min(same_city, key=lambda h: h["price"])
@@ -666,7 +669,8 @@ def solve(
             issues.append(Issue("R5", "error", f"必去点「{p.name}」在 {req.days} 天内无法排入",
                                 fix="增加天数或压缩其他点位"))
 
-    budget = build_budget(req, day_plans, hotel, _pick_intercity(req, store), store)
+    budget = build_budget(req, day_plans, hotel, _pick_intercity(req, store), store,
+                       reserve_ratio=opts.reserve_ratio)
 
     total = sum(b.amount for b in budget)
     if total > req.budget:
@@ -730,6 +734,9 @@ def solve_multi(req: TripRequest, store: DataStore, opts: Optional[SolveOptions]
                                 exclude_pois=set(opts.exclude_pois or set()),
                                 force_include=list(opts.force_include or []),
                                 budget_override=opts.budget_override,
+                                # 预算修复的两个开关必须传下去，否则多城时只有第一段生效
+                                prefer_cheap_hotel=opts.prefer_cheap_hotel,
+                                reserve_ratio=opts.reserve_ratio,
                                 frozen={}, seed=opts.seed)
         plans.append(solve(sub, store, sub_opts))
         offset += dcount

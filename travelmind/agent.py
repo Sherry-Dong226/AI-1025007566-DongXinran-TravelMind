@@ -186,6 +186,59 @@ class TravelAgent:
                             if p.name == m.group(1):
                                 opts.exclude_pois.add(p.id)
             plan = solve_multi(req, self.store, opts)
+
+        # ---- 预算修复：超支在校验里只是 warn，这里单独往下压 ----
+        # 顺序：同城最低价住宿 → 逐步压低弹性预备金 → 剔除最贵的非必去收费点。
+        # 多城时逐城一并处理，避免只降第一座城市（之前就是这样漏掉第二段的）。
+        budget_cap = req.budget
+        guard = 0
+        while plan.total_cost > budget_cap and guard < 6:
+            guard += 1
+            if not opts.prefer_cheap_hotel:
+                opts.prefer_cheap_hotel = True
+                plan = solve_multi(req, self.store, opts)
+                rounds += 1
+                plan.trace.append({"step": "budget_fix", "detail": "住宿改选同城最低价",
+                                   "total": plan.total_cost, "budget": budget_cap})
+                continue
+            if opts.reserve_ratio > 0:
+                opts.reserve_ratio = round(max(0.0, opts.reserve_ratio - 0.04), 2)
+                plan = solve_multi(req, self.store, opts)
+                rounds += 1
+                plan.trace.append({"step": "budget_fix",
+                                   "detail": f"弹性预备金降到 {opts.reserve_ratio:.0%}",
+                                   "total": plan.total_cost, "budget": budget_cap})
+                continue
+            paid = [(a.cost, a.poi_id, a.title) for d in plan.days for a in d.activities
+                    if a.kind == "sight" and a.cost and a.cost > 0
+                    and a.title not in req.must_go and a.poi_id]
+            if not paid:
+                break                     # 只剩免费点/必去点，压不动了
+            paid.sort(reverse=True)
+            cost, pid, title = paid[0]
+            opts.exclude_pois.add(pid)
+            plan = solve_multi(req, self.store, opts)
+            rounds += 1
+            plan.trace.append({"step": "budget_fix", "detail": f"剔除高价门票：{title}（{cost:.0f} 元）",
+                               "total": plan.total_cost, "budget": budget_cap})
+
+        # 修复后再跑一次校验，保证 issues 与最终方案一致
+        issues = validator.validate(plan, self.store)
+        plan.issues = issues + [i for i in plan.issues if i.severity != "error"]
+
+        # 压到底仍然超支：说明这个预算是做不到的，把真实下限讲清楚，而不是含糊地"超一点"
+        if plan.total_cost > budget_cap:
+            floor_info = min_cost_estimate(req, self.store)
+            floor = float(floor_info.get("total") or 0.0)
+            gap = plan.total_cost - budget_cap
+            plan.issues = [i for i in plan.issues if i.rule != "R4"]
+            plan.issues.append(Issue(
+                "R4", "error",
+                f"预算不足：已压到最省组合（同城最低价住宿、弹性预备金 {opts.reserve_ratio:.0%}、"
+                f"剔除 {len(opts.exclude_pois)} 个收费点），最省仍需 {plan.total_cost:.0f} 元，"
+                f"比给定预算多 {gap:.0f} 元；大交通+住宿+餐饮的下限约 {floor:.0f} 元（不含门票与市内交通）",
+                fix=f"预算提到 {max(plan.total_cost, floor):.0f} 元以上，或减少天数、去掉一座城市"))
+            plan.metrics["budget_infeasible"] = True
         plan.metrics["reflection_rounds"] = rounds
         return plan, rounds
 

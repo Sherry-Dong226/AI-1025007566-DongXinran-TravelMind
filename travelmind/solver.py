@@ -621,20 +621,21 @@ def solve(
             order = ([p for p in order if "夜景" not in p.tags]
                      + [p for p in order if "夜景" in p.tags])
         order = fill_gap(order, d)
+        final_issues: list[Issue] = []
         for _attempt in range(4):
             dp, dissues = simulate_day(d, dates[d], order, req, weather[d], start_xy,
                                        start_label, hotel)
+            # 只保留"最后成功那一次"的提示：前面试错轮次的警告不再往外抛，
+            # 否则会出现"某个点既在行程里、又被提示已跳过"的自相矛盾。
+            final_issues = dissues
             hard = [i for i in dissues if i.severity == "error"]
-            issues.extend(dissues)
             dropped = {i.message.split("「")[1].split("」")[0] for i in hard if "「" in i.message}
             if not dropped:
                 break
             order = [p for p in order if p.name not in dropped]
-            for name in dropped:
-                issues.append(Issue("R1", "info", f"「{name}」因时间窗冲突被移出第{d + 1}天",
-                                    fix="可改约其他日期或压缩行程"))
             if not order:
                 break
+        issues.extend(final_issues)
         if order and not any(a.kind == "sight" for a in dp.activities):
             issues.append(Issue("R1", "warn", f"第{d + 1}天无可执行景点", day=d))
         day_plans.append(dp)
@@ -654,6 +655,10 @@ def solve(
             dp2, _ = simulate_day(d, dates[d], order, req, weather[d], hub_xy, start_label, hotel)
             if any(a.poi_id == p.id for a in dp2.activities):
                 day_plans[d] = dp2
+                # 之前某天尝试时留下的"已跳过"提示要清掉，否则会出现
+                # "既在行程里、又被提示已跳过"的自相矛盾
+                issues[:] = [i for i in issues
+                             if not (p.name in i.message and ("已跳过" in i.message or "移出" in i.message))]
                 issues.append(Issue("R5", "info", f"必去点「{p.name}」调整到第{d + 1}天重新排入"))
                 placed = True
                 break

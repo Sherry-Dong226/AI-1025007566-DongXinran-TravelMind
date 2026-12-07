@@ -138,16 +138,16 @@ textarea:focus{border-color:rgba(53,194,174,.6);box-shadow:0 0 0 3px rgba(53,194
 .policy b{color:var(--amber)}
 
 /* ---------------- 城市墙 ---------------- */
-.citywall{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px;margin-bottom:14px}
+.citywall{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px;margin-bottom:14px}
 .citycard{
   position:relative;border-radius:var(--r-md);overflow:hidden;cursor:pointer;
   border:1px solid var(--line);background:var(--panel-2);isolation:isolate;
   transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.citycard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:saturate(.92) brightness(.86);transition:transform .5s ease, filter .3s ease}
-.citycard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,12,10,.05) 0%, rgba(6,12,10,.35) 46%, rgba(6,12,10,.92) 100%)}
+.citycard img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;filter:saturate(.92) brightness(.86);transition:transform .5s ease, filter .3s ease}
+.citycard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,12,10,.02) 0%, rgba(6,12,10,.18) 42%, rgba(6,12,10,.78) 76%, rgba(6,12,10,.96) 100%)}
 .citycard .cc-body{position:absolute;left:11px;right:11px;bottom:9px;z-index:2}
-.citycard .cc-name{font-size:14px;font-weight:700;color:#F4FBF8;letter-spacing:.01em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.citycard .cc-name{font-size:13.5px;font-weight:700;color:#F4FBF8;letter-spacing:.01em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .citycard .cc-meta{font-size:10.5px;color:rgba(233,241,237,.72);margin-top:1px}
 .citycard:hover{transform:translateY(-2px);border-color:rgba(53,194,174,.55);box-shadow:0 18px 36px -22px rgba(0,0,0,.95)}
 .citycard:hover img{transform:scale(1.045);filter:saturate(1.02) brightness(.98)}
@@ -289,7 +289,7 @@ tr.total td{font-weight:700;background:var(--panel-3);color:var(--ink)}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .topbar{padding:11px 16px}
   .foot{padding:10px 16px 18px}
-  .citywall{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .citywall{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 }
 
 @media print{

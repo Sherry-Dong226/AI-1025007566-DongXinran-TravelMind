@@ -2,109 +2,61 @@
   "beijing": {
     "city": "北京",
     "file": "beijing.jpg",
-    "desc": "中国尊 · 国贸 CBD 夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "中国尊 · 国贸 CBD 夜景"
+    "desc": "中国尊 · 国贸 CBD 夜景"
   },
   "shanghai": {
     "city": "上海",
     "file": "shanghai.jpg",
-    "desc": "外滩望陆家嘴夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "外滩望陆家嘴夜景"
+    "desc": "外滩望陆家嘴夜景"
   },
   "guangzhou": {
     "city": "广州",
     "file": "guangzhou.jpg",
-    "desc": "广州塔",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "广州塔"
+    "desc": "广州塔"
   },
   "shenzhen": {
     "city": "深圳",
     "file": "shenzhen.jpg",
-    "desc": "福田 CBD · 平安金融中心夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "福田 CBD · 平安金融中心夜景"
+    "desc": "福田 CBD · 平安金融中心夜景"
   },
   "hongkong": {
     "city": "香港",
     "file": "hongkong.jpg",
-    "desc": "维多利亚港夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "维多利亚港夜景"
+    "desc": "维多利亚港夜景"
   },
   "suzhou": {
     "city": "苏州",
     "file": "suzhou.jpg",
-    "desc": "东方之门夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "东方之门夜景"
+    "desc": "东方之门夜景"
   },
   "hangzhou": {
     "city": "杭州",
     "file": "hangzhou.jpg",
-    "desc": "钱江新城 · 日月同辉夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "钱江新城 · 日月同辉夜景"
+    "desc": "钱江新城 · 日月同辉夜景"
   },
   "nanjing": {
     "city": "南京",
     "file": "nanjing.jpg",
-    "desc": "新街口夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "新街口夜景"
+    "desc": "新街口夜景"
   },
   "chengdu": {
     "city": "成都",
     "file": "chengdu.jpg",
-    "desc": "IFS · 春熙路夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "IFS · 春熙路夜景"
+    "desc": "IFS · 春熙路夜景"
   },
   "wuhan": {
     "city": "武汉",
     "file": "wuhan.jpg",
-    "desc": "江汉关大楼夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "江汉关大楼夜景"
+    "desc": "江汉关大楼夜景"
   },
   "changsha": {
     "city": "长沙",
     "file": "changsha.jpg",
-    "desc": "五一广场 · IFS 夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "五一广场 · IFS 夜景"
+    "desc": "五一广场 · IFS 夜景"
   },
   "chongqing": {
     "city": "重庆",
     "file": "chongqing.jpg",
-    "desc": "洪崖洞 · 千厮门大桥夜景",
-    "artist": "项目作者提供",
-    "license": "由提供者确认可用",
-    "source": "用户提供的图片文件",
-    "title": "洪崖洞 · 千厮门大桥夜景"
+    "desc": "洪崖洞 · 千厮门大桥夜景"
   }
 }

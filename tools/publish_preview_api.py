@@ -1,6 +1,7 @@
-"""用 GitHub REST API 更新 gh-pages（在线预览页），并核对 master 内容。
+"""把预览页（含 12 张城市图）发布到 gh-pages，走 GitHub REST API。
 
-git 直连 github.com 时常被重置，API 却稳定可用，所以预览页走这条路发布。
+git 直连 github.com 这几个小时一直不稳，API 反而稳定；
+所以预览页用「建 blob → 拼 tree → 建 commit → 挪引用」的方式发布。
 """
 from __future__ import annotations
 
@@ -33,55 +34,49 @@ def call(path: str, method: str = "GET", payload: dict | None = None):
     req = urllib.request.Request(API + path, data=data,
                                  headers={**HDR, "Content-Type": "application/json"}, method=method)
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=60) as r:
+        with urllib.request.urlopen(req, context=ctx, timeout=90) as r:
             body = r.read()
             return r.status, (json.loads(body) if body else {})
     except urllib.error.HTTPError as e:
-        return e.code, {"message": e.read().decode("utf-8", "replace")[:200]}
+        return e.code, {"message": e.read().decode("utf-8", "replace")[:300]}
 
 
 def main() -> None:
-    # 1) 核对 master 上的样式确实更新了
-    st, ref = call("/git/ref/heads/master")
-    head = ref["object"]["sha"]
-    st, tree = call(f"/git/trees/{head}?recursive=1")
-    blobs = {t["path"]: t["sha"] for t in tree.get("tree", []) if t["type"] == "blob"} if st == 200 else {}
-    css_sha = blobs.get("web/style.css", "")
-    print("master", head[:7], "| style.css", css_sha[:8], "| jade marker:", end=" ")
-    if css_sha:
-        st2, blob = call(f"/git/blobs/{css_sha}")
-        raw = base64.b64decode(blob.get("content", "")).decode("utf-8", "ignore")
-        print("--jade" in raw)
-    else:
-        print("MISSING")
+    files: list[tuple[str, Path]] = []
+    files.append(("index.html", ROOT / "preview" / "index.html"))
+    for img in sorted((ROOT / "preview" / "img" / "cities").glob("*")):
+        if img.is_file():
+            files.append((f"img/cities/{img.name}", img))
+    print("files:", len(files))
 
-    # 2) 更新 gh-pages：仅替换 index.html
-    st, gref = call("/git/ref/heads/gh-pages")
+    entries = []
+    for rel, path in files:
+        st, blob = call("/git/blobs", "POST",
+                        {"content": base64.b64encode(path.read_bytes()).decode(), "encoding": "base64"})
+        if st not in (200, 201):
+            print("blob fail", rel, st, blob)
+            sys.exit(3)
+        entries.append({"path": rel, "mode": "100644", "type": "blob", "sha": blob["sha"]})
+
+    st, ref = call("/git/ref/heads/gh-pages")
     if st != 200:
-        print("gh-pages ref missing", st, gref)
-        sys.exit(3)
-    ghead = gref["object"]["sha"]
-    st, gcommit = call(f"/git/commits/{ghead}")
-    gbase = gcommit["tree"]["sha"]
-
-    html = (ROOT / "preview" / "index.html").read_bytes()
-    st, blob = call("/git/blobs", "POST",
-                    {"content": base64.b64encode(html).decode(), "encoding": "base64"})
-    if st not in (200, 201):
-        print("blob fail", st, blob)
+        print("gh-pages missing", st, ref)
         sys.exit(4)
-    st, ntree = call("/git/trees", "POST", {"base_tree": gbase, "tree": [
-        {"path": "index.html", "mode": "100644", "type": "blob", "sha": blob["sha"]}]})
+    head = ref["object"]["sha"]
+    st, commit = call(f"/git/commits/{head}")
+    base = commit["tree"]["sha"]
+
+    st, tree = call("/git/trees", "POST", {"base_tree": base, "tree": entries})
     if st not in (200, 201):
-        print("tree fail", st, ntree)
+        print("tree fail", st, tree)
         sys.exit(5)
-    st, ncommit = call("/git/commits", "POST",
-                       {"message": "pages: 界面重做 v2", "tree": ntree["sha"], "parents": [ghead]})
+    st, new = call("/git/commits", "POST",
+                   {"message": "pages: 深色主题 + 12 城城市墙", "tree": tree["sha"], "parents": [head]})
     if st not in (200, 201):
-        print("commit fail", st, ncommit)
+        print("commit fail", st, new)
         sys.exit(6)
-    st, upd = call("/git/refs/heads/gh-pages", "PATCH", {"sha": ncommit["sha"], "force": False})
-    print("gh-pages", st, ncommit["sha"][:7], "bytes", len(html))
+    st, upd = call("/git/refs/heads/gh-pages", "PATCH", {"sha": new["sha"], "force": False})
+    print("gh-pages", st, new["sha"][:7])
 
 
 if __name__ == "__main__":

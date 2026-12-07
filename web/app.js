@@ -87,10 +87,21 @@ const CITY_TAG = {
   hangzhou: "西湖 · 湖滨夜景",
 };
 
+const CITY_ORDER = ["beijing", "shanghai", "guangzhou", "shenzhen", "hongkong", "suzhou",
+  "hangzhou", "nanjing", "chengdu", "wuhan", "changsha", "chongqing"];
+
+function orderCities(list) {
+  const rank = (code) => {
+    const i = CITY_ORDER.indexOf(code);
+    return i < 0 ? 99 : i;
+  };
+  return [...list].sort((a, b) => rank(a.code) - rank(b.code));
+}
+
 function renderCityWall() {
   const wall = $("#citywall");
   if (!wall || !META) return;
-  wall.innerHTML = META.cities.map((c) => `
+  wall.innerHTML = orderCities(META.cities).map((c) => `
     <div class="citycard" data-code="${c.code}" title="点击生成 ${esc(c.name)} 行程">
       <img src="/img/cities/${c.code}.jpg" alt="${esc(c.name)}地标" loading="lazy">
       <div class="cc-badge">${esc(c.short || "")}</div>

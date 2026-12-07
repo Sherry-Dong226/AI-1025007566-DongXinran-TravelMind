@@ -83,7 +83,11 @@ def main() -> None:
     # 12 座城市各烤一份 3 天方案，供城市墙切换
     from travelmind.data_loader import DataStore
     store = DataStore()
-    for code, city in store.cities.items():
+    CITY_ORDER = ["beijing", "shanghai", "guangzhou", "shenzhen", "hongkong", "suzhou",
+                  "hangzhou", "nanjing", "chengdu", "wuhan", "changsha", "chongqing"]
+    ordered = sorted(store.cities.items(),
+                     key=lambda kv: CITY_ORDER.index(kv[0]) if kv[0] in CITY_ORDER else 99)
+    for code, city in ordered:
         name = getattr(city, "name", code)
         text = CITY_TEXT.format(name=name)
         r = agent.handle(text)

@@ -9,6 +9,8 @@
 """
 from __future__ import annotations
 
+import os
+
 import json
 import re
 import time
@@ -135,6 +137,9 @@ def grade(tc: dict, r: dict) -> tuple[bool, str]:
 
 
 _STORE_SINGLETON: DataStore | None = None
+
+# 评测不联网取天气：保证 22 条用例在断网环境下结果一致
+os.environ.setdefault("WEATHER_LIVE", "0")
 
 
 def _store() -> DataStore:

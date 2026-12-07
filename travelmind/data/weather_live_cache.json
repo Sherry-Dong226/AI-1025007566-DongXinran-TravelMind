@@ -1,0 +1,71 @@
+{
+ "22.543,114.058": {
+  "city": "深圳",
+  "rows": [
+   {
+    "date": "2026-12-07",
+    "cond": "毛毛雨",
+    "t_low": 24.0,
+    "t_high": 29.1,
+    "rain_prob": 0.45,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-08",
+    "cond": "阵雨",
+    "t_low": 23.2,
+    "t_high": 28.0,
+    "rain_prob": 0.96,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-09",
+    "cond": "雷阵雨",
+    "t_low": 17.4,
+    "t_high": 23.3,
+    "rain_prob": 0.98,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-10",
+    "cond": "暴雨",
+    "t_low": 14.8,
+    "t_high": 20.4,
+    "rain_prob": 0.8,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-11",
+    "cond": "暴雨",
+    "t_low": 13.6,
+    "t_high": 16.9,
+    "rain_prob": 0.78,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-12",
+    "cond": "毛毛雨",
+    "t_low": 14.6,
+    "t_high": 22.8,
+    "rain_prob": 0.47,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   },
+   {
+    "date": "2026-12-13",
+    "cond": "小雨",
+    "t_low": 16.1,
+    "t_high": 23.0,
+    "rain_prob": 0.61,
+    "source": "live",
+    "fetched_at": "2026-12-07T20:44:00"
+   }
+  ],
+  "fetched_at": "2026-12-07T20:44:00"
+ }
+}

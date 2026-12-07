@@ -192,6 +192,18 @@ class NLU:
         if len(codes) >= 2:
             slots["cities"] = codes[:3]
             slots["city"] = codes[0]
+            # 先看有没有"总共/一共 N 天"：有的话 N 是总天数，要摊到各城，而不是每城 N 天
+            m_total = re.search(r"(?:总共|一共|合计|加起来|全程)\s*(?:玩|去|待|安排)?\s*"
+                                r"([一二两三四五六七八九十]|\d{1,2})\s*天", text)
+            k = len(codes[:3])
+            if m_total:
+                total = int(_cn_int(m_total.group(1)) or 0)
+                if total >= k:
+                    base, rem = divmod(total, k)
+                    slots["city_days"] = [base + 1 if i < rem else base for i in range(k)]
+                    slots["days"] = total
+                    slots["days_from_range"] = True
+                    slots["days_total_hint"] = True
             # 每城天数："先去广州玩两天再去深圳玩两天" → [2, 2]，总天数取和
             dur: list[int] = []
             for code in codes[:3]:
@@ -205,7 +217,9 @@ class NLU:
                 else:
                     dur = []
                     break
-            if dur and len(dur) == len(codes[:3]) and all(d > 0 for d in dur):
+            # 只在"没说总共几天"时才采用逐城天数，避免把总数当成单城天数
+            if (not slots.get("days_total_hint") and dur and len(dur) == k
+                    and all(d > 0 for d in dur)):
                 slots["city_days"] = dur
                 slots["days"] = sum(dur)
                 slots["days_from_range"] = True

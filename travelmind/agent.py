@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Optional
 
 from . import budget as budget_mod
+from . import config
 from . import validator
 from .data_loader import DataStore
 from .models import DayPlan, Issue, Plan, TripRequest
@@ -119,6 +120,7 @@ class TravelAgent:
                   polish: bool = False) -> dict:
         opts = SolveOptions()
         plan, rounds = self._solve_with_reflection(req, opts)
+        self._attach_live_weather(plan)
         floor = min_cost_estimate(req, self.store)
         plan.metrics["budget_floor"] = floor
         self.session.request, self.session.plan = req, plan
@@ -364,6 +366,78 @@ class TravelAgent:
             "freshness": self.pricer.freshness(),
             "llm": self.llm.status(),
         }
+
+    def _attach_live_weather(self, plan: Plan) -> None:
+        """用 Open-Meteo 的实时预报覆盖离线快照；抓不到就保留快照并如实标注。
+
+        只覆盖"有对应日期预报"的那些天，且要求整段天数都命中才算 live——
+        半截实时半截快照最容易误导人。来源与抓取时间写进 metrics 与 issues。
+        """
+        from . import weather as wx
+
+        if not config.flag("WEATHER_LIVE", True):
+            return
+        req = plan.request
+        if not plan.days:
+            return
+        start_str = (req.start_date.isoformat() if hasattr(req.start_date, "isoformat")
+                     else str(req.start_date))
+        try:
+            datetime.strptime(start_str, "%Y-%m-%d")
+        except (ValueError, TypeError):
+            return
+
+        # 按天判断所属城市（多城联游时逐城取预报）
+        city_of_day: dict[int, str] = {}
+        for cell in plan.days:
+            code = None
+            for a in cell.activities:
+                if a.poi_id:
+                    p = self.store.by_id(a.poi_id)
+                    if p:
+                        code = p.city
+                        break
+            city_of_day[cell.index] = code or req.city
+
+        cache: dict[str, dict[str, dict]] = {}
+        live_days = 0
+        fetched_at = ""
+        for cell in plan.days:
+            code = city_of_day[cell.index]
+            city = self.store.city(code)
+            if not city:
+                continue
+            if code not in cache:
+                rows, source = wx.fetch(city.name, city.lat, city.lon, start_str, len(plan.days))
+                cache[code] = {r["date"]: r for r in rows} if source == "live" else {}
+            day_key = cell.day.isoformat() if hasattr(cell.day, "isoformat") else str(cell.day)
+            row = cache[code].get(day_key)
+            if not row:
+                continue
+            cell.weather = {
+                "cond": row["cond"],
+                "t_low": row["t_low"],
+                "t_high": row["t_high"],
+                "rain_prob": row["rain_prob"],
+                "source": "live",
+            }
+            live_days += 1
+            fetched_at = row.get("fetched_at") or fetched_at
+
+        plan.metrics["weather_source"] = "live" if live_days else "snapshot"
+        plan.metrics["weather_live_days"] = live_days
+        if fetched_at:
+            plan.metrics["weather_fetched_at"] = fetched_at
+        if live_days:
+            plan.issues.append(Issue(
+                "R11", "info",
+                f"天气已接入实时预报（Open-Meteo），{live_days}/{len(plan.days)} 天为实时数据，"
+                f"更新于 {fetched_at[11:16] if len(fetched_at) > 16 else fetched_at}",
+                fix="出发前 1 天再看一次，预报会更新"))
+        else:
+            plan.issues.append(Issue(
+                "R11", "info", "实时天气不可用（网络或超出 7 天预报范围），当前展示离线气候快照",
+                fix="出发前一周内再看，届时可拿到实时预报"))
 
     def _narrative(self, plan: Plan, summary: dict) -> list[str]:
         req = plan.request

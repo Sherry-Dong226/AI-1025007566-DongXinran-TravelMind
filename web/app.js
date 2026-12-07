@@ -202,6 +202,52 @@ function renderView() {
     $$("[data-export]").forEach((b) => { b.onclick = () => exportFile(b.dataset.export); });
     const sb = $("#btn-sync");
     if (sb) sb.onclick = () => syncPrices();
+    const wb = $("#btn-weather");
+    if (wb) wb.onclick = () => refreshWeather();
+  }
+}
+
+/* ------------------------------ 实时天气 ------------------------------ */
+async function refreshWeather() {
+  const d = STATE.result;
+  const plan = d && d.plan;
+  if (!plan) return;
+  const req = plan.request || {};
+  const start = req.start_date || (plan.days[0] && plan.days[0].day);
+  const btn = $("#btn-weather");
+  if (btn) { btn.disabled = true; btn.textContent = "取天气中…"; }
+  try {
+    // 多城时逐城取；单城就一次
+    const cities = [...new Set((plan.days || []).flatMap((day) =>
+      (day.activities || []).map((a) => (STATE.result.geo || {})[a.poi_id]).filter(Boolean).map((g) => g.city)))];
+    if (!cities.length && req.city) cities.push(req.city);
+    const byDate = {};
+    let liveCity = 0;
+    for (const code of cities) {
+      const url = `/api/weather?city=${encodeURIComponent(code)}&start=${encodeURIComponent(start)}&days=${plan.days.length}`;
+      const r = await (await fetch(url)).json();
+      if (r.source === "live" && r.rows && r.rows.length) {
+        liveCity += 1;
+        r.rows.forEach((row) => { byDate[row.date] = row; });
+      }
+    }
+    let hit = 0;
+    plan.days.forEach((day) => {
+      const row = byDate[day.day];
+      if (!row) return;
+      day.weather = { cond: row.cond, t_low: row.t_low, t_high: row.t_high,
+                      rain_prob: row.rain_prob, source: "live" };
+      hit += 1;
+    });
+    if (hit) {
+      plan.metrics = { ...(plan.metrics || {}), weather_source: "live", weather_live_days: hit };
+      renderView();
+      alert(`已更新 ${hit} 天实时天气（Open-Meteo）。出发前一天再看一次更准。`);
+    } else {
+      alert("拿不到实时天气：可能超出 7 天预报范围，或网络不通。当前仍显示离线气候快照。");
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "刷新天气"; }
   }
 }
 
@@ -247,6 +293,7 @@ function renderPlan(d) {
     <button class="mini" data-export="md">导出行程单 .md</button>
     <button class="mini" data-export="checklist">行前清单 .md</button>
     <button class="mini sync" id="btn-sync">同步实时价格</button>
+    <button class="mini" id="btn-weather">刷新天气</button>
     <span class="hint">导航链接会唤起高德 App；导出的 .md 里也带链接</span>
   </div>
   <div id="maps"></div>
@@ -332,7 +379,7 @@ function renderDay(day, i) {
   return `<div class="day">
     <div class="day-head">
       <div><div class="d1">Day ${i + 1} · ${day.weekday}</div><div class="d2">${day.day}</div></div>
-      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""} ${routeLink}</div>
+      <div class="d2">${esc(w.cond || "")} ${w.t_high != null ? `${w.t_low}~${w.t_high}℃` : ""}${w.rain_prob != null ? ` · 降水${(w.rain_prob * 100).toFixed(0)}%` : ""}${w.source === "live" ? ` <span class="tag free">实时天气</span>` : ""} ${routeLink}</div>
     </div>
     <div class="day-body">${rows || '<div class="d2">当日无安排</div>'}
       <div class="meta" style="margin-top:8px;font-size:11.5px;color:#7E948C">当日门票 ¥${fmt(cost)} · 在途 ${(day.active_min / 60).toFixed(1)}h · 接驳 ${day.travel_min} 分</div>

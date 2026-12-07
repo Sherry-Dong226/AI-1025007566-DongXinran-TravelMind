@@ -750,8 +750,9 @@ para(doc, "这也是“科技向善、德法兼修”在我这里的落点：技
 
 # ======================================================== 八、截图
 h1(doc, "八、运行界面截图")
-para(doc, "下面的截图全部取自线上部署 https://travelmind-qz90.onrender.com ，也就是评审打开浏览器看到的同一界面；"
-          "本地执行 python -m travelmind.server 后访问 http://127.0.0.1:8765 可复现同样画面。"
+para(doc, "下面的截图取自本地运行（python -m travelmind.server 后访问 http://127.0.0.1:8765），"
+          "与线上部署 https://travelmind-qz90.onrender.com 是同一套前端与后端，界面完全一致；"
+          "每张图左上角的“需求输入”就是生成该方案时真正提交的那句话，可与图内行程逐条对照。"
           "截图对应的输入与结果同时留在 shots/ 和 eval/results.json 里，图里的数字与正文出自同一份数据。")
 
 figure(doc, SHOTS / "ui_family.png", "图 5　首页与亲子线行程单：12 城城市墙、输入框与快捷示例、KPI、高德真底图（带编号标记与按天虚线）、逐日时间轴", 15.6)

@@ -42,11 +42,12 @@ def call(path: str, method: str = "GET", payload: dict | None = None):
 
 
 def main() -> None:
+    # 整个 preview/ 目录都发布：index.html + img/ + app/（浏览器版）
+    base = ROOT / "preview"
     files: list[tuple[str, Path]] = []
-    files.append(("index.html", ROOT / "preview" / "index.html"))
-    for img in sorted((ROOT / "preview" / "img" / "cities").glob("*")):
-        if img.is_file():
-            files.append((f"img/cities/{img.name}", img))
+    for p in sorted(base.rglob("*")):
+        if p.is_file():
+            files.append((p.relative_to(base).as_posix(), p))
     print("files:", len(files))
 
     entries = []

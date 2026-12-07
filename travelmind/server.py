@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -218,14 +219,17 @@ def _geo_for(plan: dict) -> dict:
     return {"geo": geo}
 
 
-def serve(port: int = 8765) -> None:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"TravelMind running at http://127.0.0.1:{port}")
+def serve(port: int = 8765, host: str = "127.0.0.1") -> None:
+    httpd = ThreadingHTTPServer((host, port), Handler)
+    shown = f"http://127.0.0.1:{port}" if host in ("127.0.0.1", "localhost") else f"http://{host}:{port}"
+    print(f"TravelMind running at {shown}")
     httpd.serve_forever()
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8765)))
+    # 云平台（Render / Railway / 容器）需要监听 0.0.0.0，本地默认仍是 127.0.0.1
+    ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     args = ap.parse_args()
-    serve(args.port)
+    serve(args.port, args.host)

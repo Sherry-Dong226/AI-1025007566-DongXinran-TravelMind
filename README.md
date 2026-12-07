@@ -6,17 +6,18 @@
 仓库：<https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>
 **在线预览：<https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/>**
 
-## 老师如何体验（三种方式，按省事程度排）
+## 老师如何体验（四种方式，按省事程度排）
 
 | 方式 | 怎么做 | 能体验到什么 |
 |---|---|---|
-| **一键启动（推荐）** | 双击仓库根目录的 **`启动.bat`** | 自动检查环境、起服务、打开浏览器，**完整功能**：自然语言对话、CSP 排程、预算蒙特卡洛、来源核验、雨天/闭馆/预算重排、导出 ics/md、同步实时票价、高德导航 |
-| **在线预览（免安装）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 12 城已预生成的真实结果，可切换城市/页签、点导航；**只有查看，不能现场对话** |
+| **在线完整版（一键部署）** | 点 <https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind>，用 GitHub 账号登录后点 Apply | 1–2 分钟拿到 `*.onrender.com` 公网地址，功能与本地版一致；仓库自带 `render.yaml`，不用改配置 |
+| **本地一键启动** | 双击仓库根目录的 **`启动.bat`** | 完整功能：自然语言对话、CSP 排程、预算蒙特卡洛、来源核验、雨天/闭馆/预算重排、导出 ics/md、同步实时票价、高德导航 |
+| **在线预览（免安装）** | 打开 <https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/> | 12 城已预生成的真实结果，可切换城市/页签、点导航；**只能看，不能现场对话** |
 | **只看图** | `shots/ui_*.png`、报告图 4–13 | 各页签截图 |
 
-> 为什么不能给一个"点开就能对话"的公网网址：这是纯 Python 后端（约束求解 + 抓取校验 + 大模型兜底），
-> GitHub Pages 只能托管静态文件。要让老师在线上用完整功能，需要一台能跑 Python 的主机
-> （Render / Railway / 学院服务器，部署说明见第 1 节末尾）。当前 `启动.bat` 是门槛最低的方式。
+> 为什么在线预览不能对话：这是纯 Python 后端（约束求解 + 抓取校验 + 大模型兜底），
+> GitHub Pages 只能托管静态文件。要让完整版长期在线，必须部署到能跑 Python 的平台，
+> 三种平台的命令都写在 [`部署.md`](部署.md) 里。
 
 ### 架构
 

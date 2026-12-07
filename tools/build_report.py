@@ -765,9 +765,15 @@ para(doc, "仓库地址：https://github.com/Sherry-Dong226/AI-1025007566-DongXi
 para(doc, "目录结构：travelmind/（核心包：models、data_loader、nlu、solver、validator、budget、tools、agent、"
           "evaluator、export、pricing、llm、server）、web/（原生前端）、travelmind/data/（POI/天气/酒店/意图/用例）、"
           "tools/（build_data.py 数据构建、make_figures.py 图表、shots.ps1 截图）、docs/figures/（报告图）、eval/（评测结果）。")
-para(doc, "运行：① 生成数据 python tools/build_data.py；② 启动服务 python -m travelmind.server --port 8765，"
-          "浏览器打开 http://127.0.0.1:8765；③ 复现评测 python -m travelmind.evaluator。"
-          "依赖：Python 3.10+（本项目仅用标准库），无需安装第三方包；报告图表生成额外需要 Pillow 与 python-docx。")
+para(doc, "在线体验：① 静态结果预览 https://sherry-dong226.github.io/AI-1025007566-DongXinran-TravelMind/ （GitHub Pages，"
+          "十二城方案已预生成，可切换城市与页签）；② 完整交互版可一键部署到 Render：仓库内已带 render.yaml，"
+          "访问 https://render.com/deploy?repo=https://github.com/Sherry-Dong226/AI-1025007566-DongXinran-TravelMind "
+          "登录后点 Apply，约 1–2 分钟得到公网地址，功能与本地版一致。")
+para(doc, "运行：① 生成数据 python tools/build_data.py；② 启动服务 python -m travelmind.server --port 8765"
+          "（Windows 可直接双击仓库根的 启动.bat），浏览器打开 http://127.0.0.1:8765；"
+          "③ 复现评测 python -m travelmind.evaluator。"
+          "依赖：Python 3.10+（本项目仅用标准库），无需安装第三方包；报告图表生成额外需要 Pillow 与 python-docx。"
+          "部署细节见仓库根目录 部署.md。")
 
 h1(doc, "附录 B　工具清单与提示词")
 para(doc, "工具注册表共 8 个：search_poi（按标签/关键词/票价检索）、poi_detail（读 POI 全字段与来源）、"

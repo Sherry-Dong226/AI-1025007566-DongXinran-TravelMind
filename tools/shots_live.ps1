@@ -34,6 +34,7 @@ foreach ($j in $jobs) {
     "--virtual-time-budget=$Budget", "--screenshot=$png", $j.url
   )
   $p = Start-Process -FilePath $edge -ArgumentList $args -PassThru -Wait -WindowStyle Hidden
+  Start-Sleep -Seconds 3   # spacing avoids AMap tile rate-limit (blank map)
   if (Test-Path $png) {
     Write-Output ("OK   {0}  {1} KB" -f $j.name, [int]((Get-Item $png).Length / 1024))
   } else {

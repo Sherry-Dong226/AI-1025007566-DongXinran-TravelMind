@@ -355,6 +355,9 @@ function drawMaps(d) {
   }));
   host.innerHTML = "";
   const cityName = (code) => (META.cities.find((c) => c.code === code) || {}).name || "";
+  let amapIndex = 0;
+  // ?map=svg 强制走示意图：多城同页时两张高德实例会互相抢瓦片，截图/离线场景用它更稳
+  const forceSvg = new URLSearchParams(location.search).get("map") === "svg";
   for (const [code, pts] of groups.entries()) {
     const wrap = document.createElement("div");
     wrap.className = "mapwrap";
@@ -365,17 +368,24 @@ function drawMaps(d) {
     actions.innerHTML = `<a target="_blank" rel="noopener" href="${one ? amapMarker(pts[0]) : amapRoute(pts)}">
       ${one ? "在高德看这个点" : "在高德看这条路线"}</a>`;
     wrap.appendChild(actions);
-    if (META.amap && META.amap.enabled && window.AMap) {
+    if (!forceSvg && META.amap && META.amap.enabled && window.AMap) {
       const box = document.createElement("div");
       box.className = "amap-box";
       wrap.appendChild(box);
       host.appendChild(wrap);
-      try {
-        renderAmap(box, pts);
-        continue;
-      } catch (e) {
-        box.remove();                       // 失败就退回示意图
-      }
+      // 多城时同页会有多张地图，错峰创建：同步连开两个实例会吞掉后一张的瓦片请求
+      const delay = amapIndex++ * 350;
+      setTimeout(() => {
+        try {
+          renderAmap(box, pts);
+        } catch (e) {
+          box.remove();                     // 失败就退回示意图
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          wrap.appendChild(svg);
+          drawCityMap(svg, pts, cityName(code));
+        }
+      }, delay);
+      continue;
     }
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     wrap.appendChild(svg);

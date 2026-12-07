@@ -72,6 +72,69 @@
     window.__TM_API = py.globals.get("api");
   }
 
+  /* ---------------- 浏览器直连 DeepSeek（Key 只存在本机 localStorage） ---------------- */
+  const KEY_STORE = "tm_llm_key";
+  const MODEL = "deepseek-chat";
+  const getKey = () => (localStorage.getItem(KEY_STORE) || "").trim();
+  const digits = (s) => (String(s).match(/\\d+/g) || []).join(",");
+
+  async function dsChat(messages, { temperature = 0.4, max_tokens = 600 } = {}) {
+    const key = getKey();
+    if (!key) throw new Error("no key");
+    const r = await realFetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body: JSON.stringify({ model: MODEL, messages, temperature, max_tokens, stream: false }),
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    return (d.choices && d.choices[0] && d.choices[0].message.content || "").trim();
+  }
+
+  window.TM_LLM = {
+    get available() { return !!getKey(); },
+    model: MODEL,
+    setKey(k) { k ? localStorage.setItem(KEY_STORE, k.trim()) : localStorage.removeItem(KEY_STORE); },
+    async polish(text) {
+      if (!text || !getKey()) return text;
+      try {
+        const sys = "你是中文编辑。把下面的行程说明改得更口语、更自然，但必须满足：" +
+          "1) 不得新增或修改任何数字、金额、时间、地名；2) 不得添加原文没有的承诺；" +
+          "3) 长度与原文相近；4) 直接输出正文，不要解释。";
+        const out = await dsChat([{ role: "system", content: sys }, { role: "user", content: text }],
+                                 { temperature: 0.4, max_tokens: 700 });
+        // 数字集合必须完全一致，否则退回原句
+        return (out && digits(out) === digits(text)) ? out : text;
+      } catch (e) {
+        return text;
+      }
+    },
+  };
+
+  function mountLlmButton() {
+    const host = document.getElementById("topmeta");
+    if (!host) return;
+    const b = document.createElement("button");
+    b.id = "llm-btn";
+    b.style.cssText = "padding:5px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;" +
+      "background:rgba(255,255,255,.03);border:1px solid #223029;color:#93A69E";
+    const paint = () => {
+      b.textContent = window.TM_LLM.available ? "LLM " + MODEL + "（本机）" : "配置 LLM";
+      b.style.color = window.TM_LLM.available ? "#5CD8C5" : "#93A69E";
+      b.style.borderColor = window.TM_LLM.available ? "rgba(53,194,174,.55)" : "#223029";
+    };
+    b.onclick = () => {
+      const cur = getKey();
+      const v = prompt("填入 DeepSeek API Key（只保存在你这台浏览器的 localStorage，不会上传到任何服务器；留空则清除）：", cur ? cur.slice(0, 8) + "..." : "");
+      if (v === null) return;
+      window.TM_LLM.setKey(v.trim());
+      paint();
+    };
+    host.appendChild(b);
+    paint();
+  }
+  if (document.body) mountLlmButton(); else document.addEventListener("DOMContentLoaded", mountLlmButton);
+
   window.TM_READY = load().then(() => {
     bar.innerHTML = "✔ 已在本机浏览器内启动完整求解器（无需服务器）";
     setTimeout(() => bar.remove(), 2500);
@@ -85,6 +148,14 @@
   window.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (!u.startsWith("/api/")) return realFetch(url, opts);
+    // 状态接口直接由前端回答：Key 存在与否只有浏览器知道
+    if (u.startsWith("/api/llm/status")) {
+      const body = JSON.stringify({
+        llm: { available: window.TM_LLM.available, model: window.TM_LLM.model },
+        price: { live: 0, cached_pois: 0, ttl_hours: 24 },
+      });
+      return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
+    }
     await window.TM_READY;
     let text;
     try {
@@ -94,6 +165,18 @@
     }
     if (u.includes("/api/export")) {
       try { text = JSON.parse(text).body || text; } catch (e) { /* 保底 */ }
+    }
+    // /api/chat：若配置了 Key，用 DeepSeek 把回复润色一遍（数字不一致会自动退回原文）
+    if (u.startsWith("/api/chat") && window.TM_LLM.available) {
+      try {
+        const d = JSON.parse(text);
+        if (d && d.reply) {
+          d.reply_raw = d.reply;
+          d.reply = await window.TM_LLM.polish(d.reply);
+          d.llm_polished = d.reply !== d.reply_raw;
+          text = JSON.stringify(d);
+        }
+      } catch (e) { /* 保持原文 */ }
     }
     return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text };
   };
